@@ -1,5 +1,5 @@
 # UE5 生成目录与 IDE 缓存不入库
-Binaries/
+# Binaries/Win64 需要入库：另一台机器无 VS 时靠已编译的 DLL 免编译打开项目
 DerivedDataCache/
 Intermediate/
 Saved/
