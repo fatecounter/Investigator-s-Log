@@ -1,3 +1,12 @@
 ﻿Name,DisplayName,Description,bIsKeyClue,SceneId,SourceNodeId,EndingWeight,EvidenceImageId
-CL-01,失踪者名单,"港警局流出的名单，七个名字旁标着失踪日期。",true,S1-1,S1_1_TicketOK,3,CL-01
-CL-02,海雾酒馆账本,"酒馆老账本里夹着几笔奇怪的酒水赊账。",false,S1-2,,1,CL-02
+CL-01,失踪者名单,"工头递出的皱巴巴名单：七个名字旁标着失踪日期——全是潮水最高的那天。",true,S1-1,Dock_F_Converge,3,CL-01
+CL-02,螺旋纹章,"仓库地面刻着的纹章：中心是下沉的漩涡，边缘七个等距圆点。刻痕很新。",true,S1-1,Warehouse_Emblem,3,CL-02
+CL-04,内森的日记,"「雾里有人影在招手。上个月有个人给我一笔钱，让我去海边的老教堂。我不该去，可露丝的病……」",true,S1-1,Home_Diary,3,CL-04
+CL-08,码头工证词,"半夜有黑色小船靠岸，卸下来的东西会动，还带着海腥味。没人敢靠近。",false,S1-1,Dock_Workers_OK,1,CL-08
+CL-10,三年前旧报纸,"《灰港日报》：「离奇连环失踪终告破：警方认定为集体溺水」。",false,S1-1,Tavern_News,1,CL-10
+CL-11,撕碎的信件,"「露丝，如果我回不来了，别找我。海里有东西。照顾好你自己。」",false,S1-1,Home_Trash_OK,1,CL-11
+CL-12,帆布下的痕迹,"黏滑的痕迹混着鳞片，散发浓烈海腥味——帆布下运输的绝不是货物。",false,S1-1,Warehouse_Tarp_OK,1,CL-12
+CL-16,兄妹合影,"内森和露丝的合影，背面写着「等春天一起去灯塔」。",false,S1-1,Home_Photo,1,CL-16
+CL-23,老水手证词,"黑船满月后的潮夜靠岸，卸下来的东西裹在油布里，自己会蠕动。一个月一次。",false,S1-1,Dock_Q11_Calm_OK,1,CL-23
+CL-24,被撕的档案页,"「……疑似被高薪招募，前往海边。」借走档案的人自称警局。",false,S1-1,Tavern_Q22_Editor_OK,1,CL-24
+CL-25,接头纸条,"可疑酒客的纸条：只有一个日期和「西仓」二字。",false,S1-1,Tavern_Q13_Trail_OK,1,CL-25

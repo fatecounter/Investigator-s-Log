@@ -92,6 +92,17 @@ public:
 	/** 已使用的一次性选项集合只读视图（存档时取走）。 */
 	const TSet<FName>& GetUsedChoiceIds() const { return UsedChoiceIds; }
 
+	/** 待决战斗日志只读视图（战斗面板回放数据源）。 */
+	const TArray<FILCombatLogEntry>& GetPendingCombatLog() const { return PendingCombatResult.Log; }
+
+	/** 是否有战斗待回放（回放期间禁止再次选择，防止面板重入）。 */
+	UFUNCTION(BlueprintPure, Category = "Combat")
+	bool IsCombatPending() const { return bCombatPending; }
+
+	/** 战斗面板播完后调用：回写 HP（归零走昏迷链）→ 广播 → 进入胜利/失败节点。 */
+	UFUNCTION(BlueprintCallable, Category = "Combat")
+	void ResolveCombat();
+
 private:
 	/**
 	 * 进入节点：应用副作用（必得线索/SAN/HP/标记/技能点/检查点）后广播节点变更；
@@ -131,6 +142,18 @@ private:
 
 	/** 已使用的一次性选项（bOnceOnly 置灰依据，须随存档持久化）。 */
 	TSet<FName> UsedChoiceIds;
+
+	/** 是否有战斗已结算待回放（ResolveCombat 前禁止再次选择/推进）。 */
+	bool bCombatPending = false;
+
+	/** 待回放的整场战斗结果（战斗面板逐条播放其 Log）。 */
+	FILCombatResult PendingCombatResult;
+
+	/** 战斗胜利后进入的节点。 */
+	FName PendingVictoryNodeId;
+
+	/** 战斗失败（HP 归零）后进入的节点（昏迷演出）。 */
+	FName PendingDefeatNodeId;
 
 	/** 对话检定独立随机流（与会话掷骰隔离，便于单独复现）。 */
 	FRandomStream RollStream;

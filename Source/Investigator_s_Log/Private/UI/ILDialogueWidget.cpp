@@ -1,6 +1,7 @@
 #include "UI/ILDialogueWidget.h"
 
 #include "Blueprint/UserWidget.h"
+#include "Components/Button.h"
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
@@ -16,19 +17,49 @@ void UILDialogueWidget::ShowNode(const FILDialogueNode& Node, UILDialogueRunner*
 
 	SetVisibility(Node.Choices.Num() > 0 ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Visible);
 
-	// 说话人与正文直接来自表行；说话人 ID 先以原文显示，本地化映射表接入后替换
+	// 旁白节点（SpeakerId == "Narrator"）使用旁白样式：名字栏显示「旁白」或隐藏，
+	// 正文改用可配颜色与斜体，与人物台词明确区分
+	const bool bIsNarration = Node.SpeakerId.ToString().Equals(TEXT("Narrator"), ESearchCase::IgnoreCase);
 	if (SpeakerNameText)
 	{
-		SpeakerNameText->SetText(FText::FromName(Node.SpeakerId));
+		if (bIsNarration)
+		{
+			if (NarrationSpeakerLabel.IsEmpty())
+			{
+				SpeakerNameText->SetVisibility(ESlateVisibility::Collapsed);
+			}
+			else
+			{
+				SpeakerNameText->SetVisibility(ESlateVisibility::HitTestInvisible);
+				SpeakerNameText->SetText(NarrationSpeakerLabel);
+			}
+		}
+		else
+		{
+			SpeakerNameText->SetVisibility(ESlateVisibility::HitTestInvisible);
+			SpeakerNameText->SetText(FText::FromName(Node.SpeakerId));
+		}
 	}
 	if (DialogueText)
 	{
 		DialogueText->SetText(Node.Text);
+		DialogueText->SetColorAndOpacity(FSlateColor(bIsNarration ? NarrationTextColor : FLinearColor::White));
+
+		// 斜体：运行期从当前字体复制后改 Italic，避免依赖 WBP 里另配字体
+		FSlateFontInfo Font = DialogueText->GetFont();
+		Font.Italic = bIsNarration && bNarrationItalic;
+		DialogueText->SetFont(Font);
 	}
 	// 立绘键为空则隐藏占位；PortraitId → 贴图的映射由 WBP 蓝图按命名约定增强
 	if (PortraitImage)
 	{
 		PortraitImage->SetVisibility(Node.PortraitId.IsNone() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	}
+
+	// 继续按钮：线性节点（含收尾句）显示供点击推进；选项节点隐藏（由选项列表接管）
+	if (ContinueButton)
+	{
+		ContinueButton->SetVisibility(Node.Choices.Num() > 0 ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
 	}
 
 	BuildChoiceEntries();
@@ -50,6 +81,13 @@ void UILDialogueWidget::SetRollPending(bool bPending)
 	if (ChoiceList)
 	{
 		ChoiceList->SetVisibility(bPending ? ESlateVisibility::HitTestInvisible : ESlateVisibility::SelfHitTestInvisible);
+	}
+	// 继续按钮同步锁定：骰子播放期间隐藏，结束后按当前节点类型恢复（线性节点才显示）
+	if (ContinueButton)
+	{
+		ContinueButton->SetVisibility(bPending
+			? ESlateVisibility::Collapsed
+			: (CurrentNode.Choices.Num() > 0 ? ESlateVisibility::Collapsed : ESlateVisibility::Visible));
 	}
 }
 
@@ -104,4 +142,23 @@ FReply UILDialogueWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, c
 		Runner->Advance();
 	}
 	return FReply::Handled();
+}
+
+void UILDialogueWidget::HandleContinueClicked()
+{
+	// 「继续」按钮：与点击面板同语义，仅线性节点可见时可达
+	if (UILDialogueRunner* Runner = RunnerPtr.Get())
+	{
+		Runner->Advance();
+	}
+}
+
+void UILDialogueWidget::NativeConstruct()
+{
+	Super::NativeConstruct();
+	// 构建后绑定继续按钮（父类 NativeConstruct 负责订阅生命周期，此处只做控件事件）
+	if (ContinueButton)
+	{
+		ContinueButton->OnClicked.AddDynamic(this, &UILDialogueWidget::HandleContinueClicked);
+	}
 }

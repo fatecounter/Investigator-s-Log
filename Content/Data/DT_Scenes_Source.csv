@@ -1,3 +1,2 @@
 ﻿Name,DisplayName,ChapterId,bLimitedSteps,StepBudgetOverride,EntryDialogueNodeId,LevelAsset,TotalClueCount
-S1-1,灰港码头,Chapter1,true,15,S1_1_Entry,,2
-S1-2,海雾酒馆,Chapter1,false,0,S1_2_Entry,,2
+S1-1,第一章·海雾中的失踪,Chapter1,true,20,Prologue_Entry,,11

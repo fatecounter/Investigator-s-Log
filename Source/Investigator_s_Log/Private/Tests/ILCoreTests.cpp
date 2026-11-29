@@ -2,6 +2,7 @@
 
 #include "Core/ILAttributes.h"
 #include "Core/ILCheckSystem.h"
+#include "Core/ILCombatSystem.h"
 #include "Core/ILTimeState.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -95,6 +96,107 @@ bool FILCoreTimeTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("昏迷次数应为 2"), Time.FaintCount, 2);
 	TestEqual(TEXT("浪费小时数应为 4"), Time.WastedHours, 4);
 	TestEqual(TEXT("终章难度加成等于昏迷次数"), Time.GetFinaleDifficultyBonus(), 2);
+
+	return true;
+}
+
+/**
+ * 战斗系统测试：构造截断、确定性结算、终局与日志快照单调性。
+ * 覆盖策划战斗数值表的核心规则边界（闪避上限/同种子复现/HP 快照）。
+ */
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FILCoreCombatTest,
+	"Investigator.Logic.Core.Combat",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FILCoreCombatTest::RunTest(const FString& Parameters)
+{
+	// 测试模型：STR/CON=12（MaxHP=14）、DEX=14、格斗 45、当前 HP 满
+	FILPlayerModel Model;
+	Model.Attributes.STR = 12;
+	Model.Attributes.CON = 12;
+	Model.Attributes.DEX = 14;
+	Model.Skills.Values.Add(EILSkill::Fighting, 45);
+	Model.CurrentHP = 14;
+	const FText PlayerName = FText::FromString(TEXT("调查员"));
+
+	// ① 闪避 = DEX×3 且上限 90：DEX=40 应截断为 90
+	FILPlayerModel HighDexModel = Model;
+	HighDexModel.Attributes.DEX = 40;
+	const FILCombatantDef HighDexDef = UILCombatSystem::MakeCombatantFromModel(HighDexModel, PlayerName);
+	TestEqual(TEXT("DEX=40 时闪避应截断为 90"), HighDexDef.Evade, 90);
+
+	// 敌人模板：码头流氓（HP8/DEX12/闪避36/格斗35/1d3）
+	FILCombatantDef Thug;
+	Thug.UnitId = TEXT("Thug_1");
+	Thug.DisplayName = FText::FromString(TEXT("码头流氓"));
+	Thug.MaxHP = 8;
+	Thug.DEX = 12;
+	Thug.Evade = 36;
+	Thug.CombatSkill = 35;
+	Thug.DamageMin = 1;
+	Thug.DamageMax = 3;
+
+	// ② 固定种子确定性：同种子两次整场结算结果完全一致
+	FILCombatResult ResultA, ResultB;
+	{
+		FRandomStream StreamA(12345);
+		FILCombatantDef PlayerA = UILCombatSystem::MakeCombatantFromModel(Model, PlayerName);
+		TArray<FILCombatantDef> EnemiesA = { UILCombatSystem::MakeEnemy(Thug) };
+		UILCombatSystem::RunFullCombat(PlayerA, EnemiesA, StreamA, ResultA);
+	}
+	{
+		FRandomStream StreamB(12345);
+		FILCombatantDef PlayerB = UILCombatSystem::MakeCombatantFromModel(Model, PlayerName);
+		TArray<FILCombatantDef> EnemiesB = { UILCombatSystem::MakeEnemy(Thug) };
+		UILCombatSystem::RunFullCombat(PlayerB, EnemiesB, StreamB, ResultB);
+	}
+	TestEqual(TEXT("同种子两场战斗日志条数一致"), ResultA.Log.Num(), ResultB.Log.Num());
+	TestEqual(TEXT("同种子两场战斗胜负一致"),
+		static_cast<int32>(ResultA.bPlayerVictory), static_cast<int32>(ResultB.bPlayerVictory));
+	TestEqual(TEXT("同种子两场战斗 HP 净变化一致"), ResultA.PlayerNetHpDelta, ResultB.PlayerNetHpDelta);
+
+	// ③ 首条为回合头且携带初始 HP 快照（UI 血条分母来源）
+	TestTrue(TEXT("首条日志应为回合头"),
+		ResultA.Log.Num() > 0 && ResultA.Log[0].LogType == EILCombatLogType::TurnHeader);
+	if (ResultA.Log.Num() > 0)
+	{
+		TestEqual(TEXT("首条快照玩家 HP 应为 14"), ResultA.Log[0].PlayerHPAfter, 14);
+		TestEqual(TEXT("首条快照敌方 HP 之和应为 8"), ResultA.Log[0].EnemyHPAfter, 8);
+	}
+
+	// ④ 玩家 HP=1 对教团打手×2：残局必败且末条为 CombatEnd
+	FILPlayerModel FragileModel = Model;
+	FragileModel.CurrentHP = 1;
+	FILCombatantDef CultThug;
+	CultThug.UnitId = TEXT("CultThug_1");
+	CultThug.DisplayName = FText::FromString(TEXT("教团打手"));
+	CultThug.MaxHP = 10;
+	CultThug.DEX = 11;
+	CultThug.Evade = 33;
+	CultThug.CombatSkill = 45;
+	CultThug.DamageMin = 1;
+	CultThug.DamageMax = 4;
+	FILCombatResult FragileResult;
+	{
+		FRandomStream Stream(777);
+		FILCombatantDef FragilePlayer = UILCombatSystem::MakeCombatantFromModel(FragileModel, PlayerName);
+		TArray<FILCombatantDef> Cultists = { UILCombatSystem::MakeEnemy(CultThug), UILCombatSystem::MakeEnemy(CultThug) };
+		UILCombatSystem::RunFullCombat(FragilePlayer, Cultists, Stream, FragileResult);
+	}
+	TestFalse(TEXT("HP=1 对双打手应判负"), FragileResult.bPlayerVictory);
+	TestTrue(TEXT("末条日志应为 CombatEnd"),
+		FragileResult.Log.Num() > 0 && FragileResult.Log.Last().LogType == EILCombatLogType::CombatEnd);
+
+	// ⑤ 玩家 HP 快照单调不增且非负（血条动画一致性前提）
+	for (int32 i = 0; i < ResultA.Log.Num(); ++i)
+	{
+		TestTrue(TEXT("玩家 HP 快照应非负"), ResultA.Log[i].PlayerHPAfter >= 0);
+		if (i > 0)
+		{
+			TestTrue(TEXT("玩家 HP 快照应单调不增"),
+				ResultA.Log[i].PlayerHPAfter <= ResultA.Log[i - 1].PlayerHPAfter);
+		}
+	}
 
 	return true;
 }

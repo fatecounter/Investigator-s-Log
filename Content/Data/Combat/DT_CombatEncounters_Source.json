@@ -1,0 +1,47 @@
+[
+  {
+    "Name": "ENC_Thug",
+    "DisplayName": "码头流氓",
+    "Enemies": [
+      {
+        "UnitId": "Thug_1",
+        "DisplayName": "码头流氓",
+        "MaxHP": 8,
+        "CurrentHP": 8,
+        "DEX": 12,
+        "Evade": 36,
+        "CombatSkill": 35,
+        "DamageMin": 1,
+        "DamageMax": 3
+      }
+    ]
+  },
+  {
+    "Name": "ENC_CultThugs",
+    "DisplayName": "教团打手 ×2",
+    "Enemies": [
+      {
+        "UnitId": "CultThug_1",
+        "DisplayName": "教团打手",
+        "MaxHP": 10,
+        "CurrentHP": 10,
+        "DEX": 11,
+        "Evade": 33,
+        "CombatSkill": 45,
+        "DamageMin": 1,
+        "DamageMax": 4
+      },
+      {
+        "UnitId": "CultThug_2",
+        "DisplayName": "教团打手",
+        "MaxHP": 10,
+        "CurrentHP": 10,
+        "DEX": 11,
+        "Evade": 33,
+        "CombatSkill": 45,
+        "DamageMin": 1,
+        "DamageMax": 4
+      }
+    ]
+  }
+]

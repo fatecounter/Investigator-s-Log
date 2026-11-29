@@ -7,6 +7,7 @@
 
 class UILDialogueChoiceEntry;
 class UILDialogueRunner;
+class UButton;
 class UImage;
 class UTextBlock;
 class UVerticalBox;
@@ -38,6 +39,9 @@ public:
 	 */
 	void SetRollPending(bool bPending);
 
+	/** 构建后绑定「继续」按钮点击（与 WBP 内 ContinueButton 对应）。 */
+	virtual void NativeConstruct() override;
+
 	/**
 	 * 线性节点（无选项）点击面板任意处推进到下一句。
 	 * 带选项节点面板不可命中（SelfHitTestInvisible），不会误触发；
@@ -52,6 +56,10 @@ protected:
 	/** 条目点击转发：调用运行器 SelectChoice。 */
 	UFUNCTION()
 	void HandleChoiceClicked(int32 ChoiceIndex);
+
+	/** 「继续」按钮点击：转发运行器 Advance（仅线性节点可见时可达）。 */
+	UFUNCTION()
+	void HandleContinueClicked();
 
 	/** 立绘占位（具体贴图映射由 WBP 蓝图按 PortraitId 增强）。 */
 	UPROPERTY(meta = (BindWidgetOptional))
@@ -69,9 +77,25 @@ protected:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UVerticalBox> ChoiceList;
 
+	/** 「继续 ▼」按钮（可选）：配置了则线性节点显示并点击推进；不配置时由 NativeOnMouseButtonDown 全屏点击推进兜底。 */
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UButton> ContinueButton;
+
 	/** 选项条目类（编辑器内指定 WBP_ChoiceEntry，须继承 UILDialogueChoiceEntry）。 */
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	TSubclassOf<UILDialogueChoiceEntry> ChoiceEntryClass;
+
+	/** 旁白节点（SpeakerId == "Narrator"）的正文颜色（与人物台词区分）。 */
+	UPROPERTY(EditDefaultsOnly, Category = "UI|Narration")
+	FLinearColor NarrationTextColor = FLinearColor(0.78f, 0.80f, 0.85f, 1.f);
+
+	/** 旁白正文是否使用斜体（字体从当前正文样式复制后改斜体）。 */
+	UPROPERTY(EditDefaultsOnly, Category = "UI|Narration")
+	bool bNarrationItalic = true;
+
+	/** 旁白节点的说话人栏文案（显示在名字栏；留空则隐藏名字栏）。 */
+	UPROPERTY(EditDefaultsOnly, Category = "UI|Narration")
+	FText NarrationSpeakerLabel = NSLOCTEXT("Dialogue", "NarrationSpeaker", "旁白");
 
 private:
 	/** 当前节点数据快照。 */

@@ -1,0 +1,10 @@
+REWRITE Prologue_Leave -> Ferryman 台词，NextNodeId=Prologue_ToDock，移除 TeleportTargetTag
+ADD Prologue_ToDock（Narrator，转场节点 Teleport_Dock，收尾）
+SPLIT Prologue_SpyNo -> 旁白(可剥离) + Prologue_SpyNo_Say(Ferryman)
+SPLIT Dock_F_Ob_No -> 旁白(可剥离) + Dock_F_Ob_No_Say(Foreman)
+SPLIT Tavern_D_Ob_OK -> 旁白(可剥离) + Tavern_D_Ob_OK_Say(Doris)
+SPLIT Warehouse_FightWin -> 旁白(可剥离) + Warehouse_FightWin_Say(Margaret)
+SPLIT Warehouse_Faint -> 旁白(可剥离) + Warehouse_Faint_Say1(Margaret) + Warehouse_Faint_Say2(Ruth)
+
+NODE_COUNT_AFTER: 120
+DANGLING_REFS: 0

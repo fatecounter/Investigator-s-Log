@@ -120,6 +120,36 @@ void UILGameSessionSubsystem::FinishRun(FName EndingId)
 	OnRunFinished.Broadcast(EndingId);
 }
 
+void UILGameSessionSubsystem::RequestTeleportToTag(FName TargetTag)
+{
+	if (!TargetTag.IsNone())
+	{
+		OnTeleportRequested.Broadcast(TargetTag);
+	}
+}
+
+void UILGameSessionSubsystem::RequestDespawnByTag(FName ActorTag)
+{
+	if (ActorTag.IsNone())
+	{
+		return;
+	}
+	// 记账先于广播：保证蓝图直调入口时存档集合也不漏（跨关卡读档复现销毁的依据）
+	if (UILGameInstance* ILGameInst = Cast<UILGameInstance>(GetGameInstance()))
+	{
+		ILGameInst->AddDespawnedActorTag(ActorTag);
+	}
+	OnDespawnRequested.Broadcast(ActorTag);
+}
+
+void UILGameSessionSubsystem::RequestLevelSwitch(FName LevelName)
+{
+	if (!LevelName.IsNone())
+	{
+		OnLevelSwitchRequested.Broadcast(LevelName);
+	}
+}
+
 void UILGameSessionSubsystem::BroadcastStats()
 {
 	const FILPlayerModel& Model = GetModel();

@@ -26,6 +26,24 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FILOnDiceRollRequested, const FILDic
 /** 骰子动画播完、检定后果已应用的确认信号。 */
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FILOnDiceRollResolved);
 
+/** 请求播放战斗回放（战斗面板消费，日志数据经 Runner 拉取）。 */
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FILOnCombatStarted, FName, EncounterId);
+
+/** 战斗回放结束、战斗后果已应用的确认信号。 */
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FILOnCombatFinished);
+
+/** 请求玩家转场到带指定 Actor Tag 的目标点（PC 订阅执行黑屏淡入淡出+传送）。 */
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FILOnTeleportRequested, FName, TargetTag);
+
+/** 请求销毁带指定 Actor Tag 的场景 Actor（PC 订阅执行；记账在 Session 内完成）。 */
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FILOnDespawnRequested, FName, ActorTag);
+
+/** 请求切换关卡（PC 订阅执行黑屏+OpenLevel）。 */
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FILOnLevelSwitchRequested, FName, LevelName);
+
+/** 请求播放场景旁白字幕（参数为按顺序排列的旁白文本；空数组表示清场）。 */
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FILOnSceneNarrationsRequested, const TArray<FText>&, Lines);
+
 class UILGameSettings;
 
 /**
@@ -124,6 +142,38 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Session")
 	void FinishRun(FName EndingId);
 
+	// ---- 世界动作请求（Runner/蓝图调用；PC 订阅执行）----
+
+	/**
+	 * 请求转场：广播 OnTeleportRequested，由 PC 黑屏淡入淡出后传送 Pawn。
+	 * @param TargetTag 目标点 Actor Tag（None 时忽略）
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Session")
+	void RequestTeleportToTag(FName TargetTag);
+
+	/**
+	 * 请求剧情消失：先把 Tag 记入 GameInstance 已消失集合（存档复现依据），再广播 OnDespawnRequested 由 PC 销毁场景 Actor。
+	 * @param ActorTag 要销毁的 Actor Tag（None 时忽略）
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Session")
+	void RequestDespawnByTag(FName ActorTag);
+
+	/**
+	 * 请求关卡切换：广播 OnLevelSwitchRequested，由 PC 黑屏后 OpenLevel。
+	 * @param LevelName 目标关卡短名（None 时忽略）
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Session")
+	void RequestLevelSwitch(FName LevelName);
+
+	/**
+	 * 广播场景旁白（GameMode 查表后调用；本类不持有旁白表，保持数据源单一）。
+	 * @param Lines 按播放顺序排列的旁白文本
+	 */
+	void BroadcastSceneNarrations(const TArray<FText>& Lines)
+	{
+		OnSceneNarrationsRequested.Broadcast(Lines);
+	}
+
 	/**
 	 * 取当前周目信息完整度（0-1）。
 	 * @return 已收集线索数 / 当前场景线索总数；线索总数为 0 时返回 0
@@ -158,6 +208,30 @@ public:
 	/** 骰子动画结束确认。 */
 	UPROPERTY(BlueprintAssignable, Category = "Session")
 	FILOnDiceRollResolved OnDiceRollResolved;
+
+	/** 请求战斗回放（日志数据经 Runner 拉取）。 */
+	UPROPERTY(BlueprintAssignable, Category = "Session")
+	FILOnCombatStarted OnCombatStarted;
+
+	/** 战斗回放结束、战斗后果已应用的确认信号。 */
+	UPROPERTY(BlueprintAssignable, Category = "Session")
+	FILOnCombatFinished OnCombatFinished;
+
+	/** 请求转场（黑屏淡入淡出+传送）。 */
+	UPROPERTY(BlueprintAssignable, Category = "Session")
+	FILOnTeleportRequested OnTeleportRequested;
+
+	/** 请求剧情消失（按 Tag 销毁场景 Actor）。 */
+	UPROPERTY(BlueprintAssignable, Category = "Session")
+	FILOnDespawnRequested OnDespawnRequested;
+
+	/** 请求关卡切换（黑屏+OpenLevel）。 */
+	UPROPERTY(BlueprintAssignable, Category = "Session")
+	FILOnLevelSwitchRequested OnLevelSwitchRequested;
+
+	/** 请求播放场景旁白字幕（空数组表示清场）。 */
+	UPROPERTY(BlueprintAssignable, Category = "Session")
+	FILOnSceneNarrationsRequested OnSceneNarrationsRequested;
 
 public:
 	/** 统一的状态变更广播，避免每个修改入口各写一遍；读档后 GameInstance 也用它刷新 HUD。 */

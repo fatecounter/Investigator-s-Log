@@ -40,6 +40,17 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Dialogue")
 	TObjectPtr<UDataTable> ClueTable;
 
+	/** 战斗遭遇表资产（行结构 FILCombatEncounterRow，对话战斗选项查行）。 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat")
+	TObjectPtr<UDataTable> CombatEncounterTable;
+
+	/** 场景旁白表资产（行结构 FILNarrationRow；未配置时入场旁白功能静默禁用）。 */
+	UPROPERTY(EditDefaultsOnly, Category = "Narration")
+	TSoftObjectPtr<UDataTable> SceneNarrationTable;
+
+	/** 取战斗遭遇表（对话运行器战斗分支查询用；未配置返回 nullptr）。 */
+	UDataTable* GetCombatEncounterTable() const { return CombatEncounterTable.Get(); }
+
 	/** 开始一段对话（转发给对话运行器）。 */
 	UFUNCTION(BlueprintCallable, Category = "Dialogue")
 	void StartDialogue(FName StartNodeId);
@@ -54,6 +65,13 @@ public:
 	/** 结束周目进入结算。 */
 	UFUNCTION(BlueprintCallable, Category = "Run")
 	void FinishRun(FName EndingId);
+
+	/**
+	 * 按场景 ID 查旁白表、按 Order 升序收集文本并交给会话广播。
+	 * @param InSceneId 场景 ID（对应 FILSceneRow 行名或区域键）；None 或表未配置时静默返回
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Scene")
+	void RequestSceneNarrations(FName InSceneId);
 
 	/**
 	 * 取本关对话运行器（PC 转发对话 UI 事件用）。

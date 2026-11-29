@@ -4,6 +4,7 @@
 #include "UObject/SoftObjectPtr.h"
 #include "Engine/DataTable.h"
 #include "Core/ILTypes.h"
+#include "Core/ILCombatTypes.h"
 #include "ILDataTypes.generated.h"
 
 class UWorld;
@@ -65,6 +66,22 @@ struct FILDialogueChoice
 	/** 是否只能选择一次（同一节点已选过则置灰），防止重复刷检定拿技能点。 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Choice")
 	bool bOnceOnly = false;
+
+	/** 选择后触发整场自动战斗（结算出完整日志由战斗面板逐条回放）。 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Choice")
+	bool bTriggerCombat = false;
+
+	/** 遭遇表行名（bTriggerCombat = true 时有效，如 ENC_Thug）。 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Choice")
+	FName CombatEncounterId;
+
+	/** 战斗胜利后进入的节点。 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Choice")
+	FName VictoryNodeId;
+
+	/** 战斗失败（HP 归零）后进入的节点（昏迷演出）。 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Choice")
+	FName DefeatNodeId;
 };
 
 /**
@@ -120,6 +137,18 @@ struct FILDialogueNode : public FTableRowBase
 	/** 是否为检查点（进入时自动存档）。 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dialogue")
 	bool bIsCheckpoint = false;
+
+	/** 对话转场：进入节点时请求把玩家传送到带此 Actor Tag 的目标点（None=不转场）。 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dialogue")
+	FName TeleportTargetTag;
+
+	/** 剧情消失：进入节点时销毁场景中带此 Actor Tag 的 Actor，如 NPC 聊完消失（None=不销毁）。 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dialogue")
+	FName DespawnActorTag;
+
+	/** 关卡切换：进入节点后切换到的关卡名（如 "L_Chapter2"，None=不切换）。 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dialogue")
+	FName NextLevelName;
 
 	/** 所属场景 ID，用于日志与线索归属校验。 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dialogue")
@@ -235,4 +264,54 @@ struct FILCheckConfigRow : public FTableRowBase
 	/** 是否允许重试（策划要求失败推进剧情，默认不允许，失败即分叉）。 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Check")
 	bool bAllowRetry = false;
+};
+
+/**
+ * 战斗遭遇表行（DataTable 行名即遭遇 ID，ENC_Thug 等）。
+ * 对话选项 bTriggerCombat 触发时按 CombatEncounterId 查行；敌方阵容为 JSON 数组导入
+ * （嵌套数组导入先例：FILDialogueNode.Choices），进入战斗时逐个 MakeEnemy 满血化。
+ */
+USTRUCT(BlueprintType)
+struct FILCombatEncounterRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	/** 遭遇名（战斗面板标题）。 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
+	FText DisplayName;
+
+	/** 敌方阵容。 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
+	TArray<FILCombatantDef> Enemies;
+};
+
+/**
+ * 场景旁白表行（DataTable 行名规范：Narr_<SceneId>_<两位序号>，如 Narr_S1-1_01）。
+ * 与对话节点解耦：同一场景可配多条，进入场景时按 Order 升序连续播放，
+ * 每条自动淡入/停留/淡出，不阻塞玩家操作。
+ */
+USTRUCT(BlueprintType)
+struct FILNarrationRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	/** 所属场景 ID（对应 FILSceneRow 行名或区域键，如 S1-1 / Dock）。 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Narration")
+	FName SceneId;
+
+	/** 同场景内播放顺序，从 1 递增；脚本保证同场景内不重复。 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Narration")
+	int32 Order = 0;
+
+	/** 旁白文本（字幕内容）。 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Narration")
+	FText Text;
+
+	/** 停留时长覆盖（秒）；<= 0 表示按文本字数自适应。 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Narration")
+	float HoldSecondsOverride = 0.f;
+
+	/** 是否允许玩家点击字幕跳过本条。 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Narration")
+	bool bSkippable = true;
 };

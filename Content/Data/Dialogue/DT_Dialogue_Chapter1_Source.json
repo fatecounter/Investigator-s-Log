@@ -1,358 +1,1615 @@
 ﻿[
   {
-    "Name": "S1_1_Entry",
+    "Name": "Prologue_Entry",
     "SpeakerId": "Narrator",
-    "PortraitId": "",
-    "Text": "海雾漫过栈桥，咸腥味里混着煤油与铁锈。凌晨四点的灰港码头，只有一盏吊灯还亮着。",
-    "NextNodeId": "S1_1_Ask",
-    "Choices": [],
-    "GrantClues": [],
-    "SanDelta": 0,
-    "HpDelta": 0,
-    "SetFlag": "",
-    "GrantSkillPoints": 0,
-    "bIsCheckpoint": false,
-    "SceneId": "S1-1"
+    "Text": "夜晚。海上。浓雾。一艘小汽船破开灰白色的海雾靠岸，雾角声从看不见的地方传来，一声比一声远。码头上的灯是模糊的黄晕，照不亮三米外的海面。",
+    "bIsCheckpoint": true,
+    "SceneId": "S1-1",
+    "NextNodeId": "Prologue_Entry_Say"
   },
   {
-    "Name": "S1_1_Ask",
-    "SpeakerId": "Player",
-    "PortraitId": "",
-    "Text": "（这座码头安静得不正常。委托人说『黑鸥号』今晚会靠岸——先摸清情况。）",
-    "NextNodeId": "S1_1_Choice",
-    "Choices": [],
-    "GrantClues": [],
-    "SanDelta": 0,
-    "HpDelta": 0,
-    "SetFlag": "",
-    "GrantSkillPoints": 0,
-    "bIsCheckpoint": false,
-    "SceneId": "S1-1"
-  },
-  {
-    "Name": "S1_1_Choice",
-    "SpeakerId": "Player",
-    "PortraitId": "",
-    "Text": "你要从哪儿问起？",
+    "Name": "Prologue_Entry_Say",
+    "SpeakerId": "Ferryman",
+    "Text": "灰港到了。先生/女士，这个季节的雾……不正常。",
     "NextNodeId": "",
+    "SceneId": "S1-1",
     "Choices": [
       {
-        "ChoiceId": "AskTicket",
-        "Text": "检查售票亭的船票",
-        "bRequiresCheck": true,
-        "Skill": "Investigation",
-        "Difficulty": "Hard",
-        "SuccessNodeId": "S1_1_TicketOK",
-        "FailureNodeId": "S1_1_TicketNo",
-        "RequiredClueId": "",
-        "RequiredFlag": "",
-        "StepCostType": "Search",
-        "bConsumeStep": true,
-        "bOnceOnly": true
+        "ChoiceId": "P1_AskFog",
+        "Text": "「哪里不正常？」",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Prologue_F1",
+        "bConsumeStep": false
       },
       {
-        "ChoiceId": "AskWorker",
-        "Text": "向码头工打听",
+        "ChoiceId": "P2_Tip",
+        "Text": "「谢了，船钱不用找了。」",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Prologue_F2",
+        "bConsumeStep": false
+      },
+      {
+        "ChoiceId": "P3_Observe",
+        "Text": "（不动声色，观察码头）",
+        "bRequiresCheck": true,
+        "Skill": "Investigation",
+        "Difficulty": "Regular",
+        "SuccessNodeId": "Prologue_SpyOK",
+        "FailureNodeId": "Prologue_SpyNo",
+        "StepCostType": "Search"
+      }
+    ]
+  },
+  {
+    "Name": "Prologue_F1",
+    "SpeakerId": "Ferryman",
+    "Text": "（压低声音）雾里……有时候有人影在招手。别盯着看。",
+    "NextNodeId": "Prologue_Converge",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Prologue_F2",
+    "SpeakerId": "Ferryman",
+    "Text": "（收下钱，反倒戒备地看了你一眼）你倒是不怕。……听我一句，雾里有东西在招手，别盯着看。",
+    "NextNodeId": "Prologue_Converge",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Prologue_SpyNo_Say",
+    "SpeakerId": "Ferryman",
+    "Text": "（像是知道你在找什么，主动开口）别盯着看。",
+    "NextNodeId": "Prologue_Converge",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Prologue_Converge",
+    "SpeakerId": "Ferryman",
+    "Text": "（压低声音）上个月有个外乡人，盯着雾看了一夜，第二天人就没了。",
+    "Choices": [
+      {
+        "ChoiceId": "P_W1_Shadow",
+        "Text": "「什么人影？」",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Prologue_W1",
+        "bConsumeStep": false
+      },
+      {
+        "ChoiceId": "P_W2_Missing",
+        "Text": "「你知道失踪的事？」",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Prologue_W2",
+        "bConsumeStep": false
+      },
+      {
+        "ChoiceId": "P_W3_Silent",
+        "Text": "（不动声色，记住这句话）",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Prologue_W3",
+        "bConsumeStep": false
+      }
+    ],
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Prologue_W1",
+    "SpeakerId": "Ferryman",
+    "Text": "看不清。有时候像人，有时候……不像。",
+    "NextNodeId": "Prologue_Leave",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Prologue_W2",
+    "SpeakerId": "Ferryman",
+    "Text": "这城里，隔三差五就少人。我劝你办完事，天亮就坐船走。",
+    "NextNodeId": "Prologue_Leave",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Prologue_W3",
+    "SpeakerId": "Ferryman",
+    "Text": "（见你沉默，反而更慌）别不当回事。这雾……会吃人。",
+    "NextNodeId": "Prologue_Leave",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Prologue_Leave",
+    "SpeakerId": "Ferryman",
+    "Text": "（不再多说，匆匆解缆）祝你好运。别在夜里去海边。",
+    "NextNodeId": "Prologue_ToDock",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Prologue_ToDock",
+    "SpeakerId": "Narrator",
+    "Text": "汽船消失在雾里。",
+    "NextNodeId": "",
+    "SceneId": "S1-1",
+    "TeleportTargetTag": "Teleport_Dock"
+  },
+  {
+    "Name": "Dock_Entry",
+    "SpeakerId": "Narrator",
+    "Text": "灰港码头。码头工三两成群，都在低声说话，见你走近便停住。一个红发高个女人靠在墙边擦一把旧军刀，目光像鹰一样扫过每一个人。",
+    "bIsCheckpoint": true,
+    "SceneId": "S1-1",
+    "NextNodeId": "Dock_Entry_Say"
+  },
+  {
+    "Name": "Dock_Entry_Say",
+    "SpeakerId": "Foreman",
+    "Text": "又是来问失踪的？这个月来了三个了。",
+    "NextNodeId": "",
+    "SceneId": "S1-1",
+    "Choices": [
+      {
+        "ChoiceId": "D_F1_Nathan",
+        "Text": "「我想找内森·阿彻，码头工人。」",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Dock_F_Name",
+        "bConsumeStep": false
+      },
+      {
+        "ChoiceId": "D_F2_ShowID",
+        "Text": "（出示证件）",
         "bRequiresCheck": true,
         "Skill": "Persuasion",
         "Difficulty": "Regular",
-        "SuccessNodeId": "S1_1_WorkerOK",
-        "FailureNodeId": "S1_1_WorkerNo",
-        "RequiredClueId": "",
-        "RequiredFlag": "",
-        "StepCostType": "Ask",
-        "bConsumeStep": true,
-        "bOnceOnly": true
+        "SuccessNodeId": "Dock_F_ID_OK",
+        "FailureNodeId": "Dock_F_ID_No",
+        "StepCostType": "Ask"
+      },
+      {
+        "ChoiceId": "D_F3_Observe",
+        "Text": "（先不说话，观察码头）",
+        "bRequiresCheck": true,
+        "Skill": "Investigation",
+        "Difficulty": "Regular",
+        "SuccessNodeId": "Dock_F_Ob_OK",
+        "FailureNodeId": "Dock_F_Ob_No",
+        "StepCostType": "Search"
       }
+    ]
+  },
+  {
+    "Name": "Dock_F_Name",
+    "SpeakerId": "Foreman",
+    "Text": "（神情一松）阿彻啊……好小伙子。",
+    "NextNodeId": "Dock_F_Converge",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_F_ID_OK",
+    "SpeakerId": "Foreman",
+    "Text": "（态度软下来）行，行，公家办事。（他多看了你一眼）",
+    "NextNodeId": "Dock_F_Converge",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_F_ID_No",
+    "SpeakerId": "Foreman",
+    "Text": "（嗤笑一声）这年头证件也能造假。（他别过头去，还是补了一句）",
+    "NextNodeId": "Dock_F_Converge",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_F_Ob_No_Say",
+    "SpeakerId": "Foreman",
+    "Text": "（被你看得不自在）看什么？……又是来找人的吧。",
+    "NextNodeId": "Dock_F_Converge",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_F_Converge",
+    "SpeakerId": "Foreman",
+    "Text": "（叹气）内森……好小伙子。名单上有他，给你。（他递出一份皱巴巴的失踪者名单）",
+    "GrantClues": [
+      "CL-01"
     ],
-    "GrantClues": [],
-    "SanDelta": 0,
-    "HpDelta": 0,
-    "SetFlag": "",
-    "GrantSkillPoints": 0,
-    "bIsCheckpoint": false,
-    "SceneId": "S1-1"
-  },
-  {
-    "Name": "S1_1_TicketOK",
-    "SpeakerId": "Narrator",
-    "PortraitId": "",
-    "Text": "售票亭的簿册缺了整整三页——被撕掉的边角还留着。撕页日期，全是近一个月的朔日。你把碎片拼起来：『黑鸥号』每逢单月靠岸，卸下的货从不报关。",
-    "NextNodeId": "S1_1_Hub",
-    "Choices": [],
-    "GrantClues": ["CL-01"],
-    "SanDelta": -2,
-    "HpDelta": 0,
-    "SetFlag": "TicketFound",
-    "GrantSkillPoints": 0,
-    "bIsCheckpoint": false,
-    "SceneId": "S1-1"
-  },
-  {
-    "Name": "S1_1_TicketNo",
-    "SpeakerId": "Narrator",
-    "PortraitId": "",
-    "Text": "簿册上的字迹被海水泡得模糊，你翻了两遍只熏了一手灰。也许换个角度打听更划算。",
-    "NextNodeId": "S1_1_Hub",
-    "Choices": [],
-    "GrantClues": [],
-    "SanDelta": 0,
-    "HpDelta": 0,
-    "SetFlag": "",
-    "GrantSkillPoints": 0,
-    "bIsCheckpoint": false,
-    "SceneId": "S1-1"
-  },
-  {
-    "Name": "S1_1_WorkerOK",
-    "SpeakerId": "Narrator",
-    "PortraitId": "",
-    "Text": "老码头工就着酒气开了口：『黑鸥号？后半夜到，货走三号泊位。船主是个戴银戒指的高个子——你们最好别打听他。』说完他缩了缩脖子，回货堆后头去了。",
-    "NextNodeId": "S1_1_Hub",
-    "Choices": [],
-    "GrantClues": ["CL-02"],
-    "SanDelta": 0,
-    "HpDelta": 0,
-    "SetFlag": "WorkerTalked",
-    "GrantSkillPoints": 0,
-    "bIsCheckpoint": false,
-    "SceneId": "S1-1"
-  },
-  {
-    "Name": "S1_1_WorkerNo",
-    "SpeakerId": "Narrator",
-    "PortraitId": "",
-    "Text": "码头工把烟头一掐：『不认识。』转身推着推车走了。这条线暂时问不出来。",
-    "NextNodeId": "S1_1_Hub",
-    "Choices": [],
-    "GrantClues": [],
-    "SanDelta": 0,
-    "HpDelta": 0,
-    "SetFlag": "",
-    "GrantSkillPoints": 0,
-    "bIsCheckpoint": false,
-    "SceneId": "S1-1"
-  },
-  {
-    "Name": "S1_1_Hub",
-    "SpeakerId": "Player",
-    "PortraitId": "",
-    "Text": "雾更浓了。接下来？",
-    "NextNodeId": "",
     "Choices": [
       {
-        "ChoiceId": "InspectWater",
-        "Text": "凝望锚地深处的海水",
+        "ChoiceId": "D_A1_Where",
+        "Text": "「名单上这些人，失踪前都去过哪？」",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Dock_A1",
+        "bConsumeStep": false
+      },
+      {
+        "ChoiceId": "D_A2_Who",
+        "Text": "「还有谁在查这个案子？」",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Dock_A2",
+        "bConsumeStep": false
+      },
+      {
+        "ChoiceId": "D_A3_Remember",
+        "Text": "（默记名单上的名字和日期）",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Dock_A3",
+        "bConsumeStep": false
+      }
+    ],
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_A1",
+    "SpeakerId": "Foreman",
+    "Text": "都去过海边的老教堂。那地方早封了，可总有人往那跑。",
+    "NextNodeId": "Dock_Ask2",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_A2",
+    "SpeakerId": "Foreman",
+    "Text": "（朝红发女人的方向努努嘴）那个红头发的，天天来问。别的？没了，警局不管。",
+    "NextNodeId": "Dock_Ask2",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_A3",
+    "SpeakerId": "Foreman",
+    "Text": "（看你在记，压低声音）名单上的日子，都是潮水最高的那天。邪门。",
+    "NextNodeId": "Dock_Ask2",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_Ask2",
+    "SpeakerId": "Player",
+    "Text": "工头似乎还知道些别的。再问点什么？",
+    "Choices": [
+      {
+        "ChoiceId": "D_Church",
+        "Text": "「教堂在哪？」",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Dock_Church",
+        "bConsumeStep": false
+      },
+      {
+        "ChoiceId": "D_BlackShip",
+        "Text": "「有人亲眼看见他们进教堂吗？」",
         "bRequiresCheck": true,
-        "Skill": "Occultism",
+        "Skill": "Persuasion",
         "Difficulty": "Regular",
-        "SuccessNodeId": "S1_1_OccultOK",
-        "FailureNodeId": "S1_1_OccultNo",
-        "RequiredClueId": "",
-        "RequiredFlag": "",
-        "StepCostType": "Search",
-        "bConsumeStep": true,
+        "SuccessNodeId": "Dock_BShip_OK",
+        "FailureNodeId": "Dock_BShip_No",
+        "StepCostType": "Ask"
+      }
+    ],
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_Church",
+    "SpeakerId": "Foreman",
+    "Text": "（往海的方向一指）顺着码头往西，过了乱葬岗就是。",
+    "NextNodeId": "Dock_Hub",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_BShip_OK",
+    "SpeakerId": "Foreman",
+    "Text": "（压低声音）半夜，有人看见黑船靠岸。就停在老教堂那边的礁石后头。",
+    "NextNodeId": "Dock_Hub",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_BShip_No",
+    "SpeakerId": "Foreman",
+    "Text": "（摆摆手）我什么也不知道。",
+    "NextNodeId": "Dock_Hub",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_Hub",
+    "SpeakerId": "Player",
+    "Text": "雾中的码头暂时问不出更多。接下来？",
+    "Choices": [
+      {
+        "ChoiceId": "D_Workers",
+        "Text": "找码头工们搭话",
+        "bRequiresCheck": true,
+        "Skill": "Persuasion",
+        "Difficulty": "Regular",
+        "SuccessNodeId": "Dock_Workers_OK",
+        "FailureNodeId": "Dock_Workers_No",
+        "StepCostType": "Ask",
         "bOnceOnly": true
       },
       {
-        "ChoiceId": "LeaveDock",
+        "ChoiceId": "D_GoTavern",
         "Text": "动身前往海雾酒馆",
         "bRequiresCheck": false,
-        "Skill": "Investigation",
-        "Difficulty": "Regular",
-        "SuccessNodeId": "S1_2_Entry",
-        "FailureNodeId": "",
-        "RequiredClueId": "",
-        "RequiredFlag": "",
-        "StepCostType": "Move",
-        "bConsumeStep": false,
-        "bOnceOnly": false
+        "SuccessNodeId": "Dock_Leave_End",
+        "bConsumeStep": false
       }
     ],
-    "GrantClues": [],
-    "SanDelta": 0,
-    "HpDelta": 0,
-    "SetFlag": "",
-    "GrantSkillPoints": 0,
-    "bIsCheckpoint": true,
     "SceneId": "S1-1"
   },
   {
-    "Name": "S1_1_OccultOK",
-    "SpeakerId": "Narrator",
-    "PortraitId": "",
-    "Text": "水面下有什么在缓缓游动——不是鱼。那东西的轮廓让太阳穴突突直跳，某种古老的韵律顺着锚链爬上来。你猛地退开，胃里一阵翻涌。",
-    "NextNodeId": "S1_1_Hub",
-    "Choices": [],
-    "GrantClues": [],
-    "SanDelta": -4,
-    "HpDelta": 0,
-    "SetFlag": "WaterOmen",
-    "GrantSkillPoints": 0,
-    "bIsCheckpoint": false,
-    "SceneId": "S1-1"
-  },
-  {
-    "Name": "S1_1_OccultNo",
-    "SpeakerId": "Narrator",
-    "PortraitId": "",
-    "Text": "除了雾和油污，海面什么也没有。也许只是风声听得久了。",
-    "NextNodeId": "S1_1_Hub",
-    "Choices": [],
-    "GrantClues": [],
-    "SanDelta": 0,
-    "HpDelta": 0,
-    "SetFlag": "",
-    "GrantSkillPoints": 0,
-    "bIsCheckpoint": false,
-    "SceneId": "S1-1"
-  },
-  {
-    "Name": "S1_2_Entry",
-    "SpeakerId": "Narrator",
-    "PortraitId": "",
-    "Text": "海雾酒馆的招牌在风里吱呀作响。推门进去，烟味、麦芽味和某种说不上来的腥气混在一起。老水手们占据了靠窗的长桌，老板娘在吧台后擦着一只永远擦不干的杯子。",
-    "NextNodeId": "S1_2_Bar",
-    "Choices": [],
-    "GrantClues": [],
-    "SanDelta": 0,
-    "HpDelta": 0,
-    "SetFlag": "",
-    "GrantSkillPoints": 0,
-    "bIsCheckpoint": true,
-    "SceneId": "S1-2"
-  },
-  {
-    "Name": "S1_2_Bar",
-    "SpeakerId": "Barmaid",
-    "PortraitId": "",
-    "Text": "「面生啊，先生。这个点儿来酒馆的，要么是等船的，要么是找人的——你是哪种？」",
-    "NextNodeId": "",
+    "Name": "Dock_Q11_Entry",
+    "SpeakerId": "OldSailor",
+    "Text": "老水手正对着海面喃喃自语「雾里有东西」，旁人摇摇头，说他疯了。他抬起浑浊的眼睛：别去海边……我看见了，黑船从雾里来，卸下来的东西，会动……",
     "Choices": [
       {
-        "ChoiceId": "BeerTalk",
-        "Text": "请老水手们喝一轮，套『黑鸥号』的话",
+        "ChoiceId": "D_Q11_Calm",
+        "Text": "（安抚他，递上烟）",
+        "bRequiresCheck": true,
+        "Skill": "Psychology",
+        "Difficulty": "Regular",
+        "SuccessNodeId": "Dock_Q11_Calm_OK",
+        "FailureNodeId": "Dock_Q11_Calm_No",
+        "StepCostType": "Ask"
+      },
+      {
+        "ChoiceId": "D_Q11_Cycle",
+        "Text": "「黑船多久来一次？」",
         "bRequiresCheck": true,
         "Skill": "Persuasion",
         "Difficulty": "Regular",
-        "SuccessNodeId": "S1_2_BeerOK",
-        "FailureNodeId": "S1_2_BeerNo",
-        "RequiredClueId": "",
-        "RequiredFlag": "",
-        "StepCostType": "Ask",
-        "bConsumeStep": false,
-        "bOnceOnly": true
+        "SuccessNodeId": "Dock_Q11_Cycle_OK",
+        "FailureNodeId": "Dock_Q11_Cycle_No",
+        "StepCostType": "Ask"
+      }
+    ],
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_Q11_Calm_OK",
+    "SpeakerId": "Narrator",
+    "Text": "老水手慢慢平静下来，断断续续说全了——",
+    "GrantClues": [
+      "CL-23"
+    ],
+    "NextNodeId": "Dock_Q11_Calm_OK_Say",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_Q11_Calm_OK_Say",
+    "SpeakerId": "OldSailor",
+    "Text": "黑船，满月后的潮夜靠岸，卸下来的东西裹在油布里，自己会蠕动。",
+    "NextNodeId": "Dock_Q11_End",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_Q11_Cycle_OK",
+    "SpeakerId": "Narrator",
+    "Text": "老水手竖起一根手指——",
+    "GrantClues": [
+      "CL-23"
+    ],
+    "NextNodeId": "Dock_Q11_Cycle_OK_Say",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_Q11_Cycle_OK_Say",
+    "SpeakerId": "OldSailor",
+    "Text": "一个月一次。满月，潮最高。",
+    "NextNodeId": "Dock_Q11_End",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_Q11_End",
+    "SpeakerId": "Narrator",
+    "Text": "老水手的事问到这里。（支线「雾中的目击者」完成）\n（老人重新望向海面，喃喃自语。码头工头还在不远处的货堆旁。）",
+    "GrantSkillPoints": 1,
+    "NextNodeId": "",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_MG_Entry",
+    "SpeakerId": "Margaret",
+    "Text": "（挡住去路，打量着你）你也在查这些人？一个人在这座城里查案，活不过三天。",
+    "Choices": [
+      {
+        "ChoiceId": "D_MG1_Who",
+        "Text": "「你是什么人？」",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Dock_MG_1",
+        "bConsumeStep": false
       },
       {
-        "ChoiceId": "BarmaidPsych",
-        "Text": "旁敲侧击试探老板娘（需要码头工的证词）",
+        "ChoiceId": "D_MG2_Also",
+        "Text": "「听你口气，你也在查？」",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Dock_MG_2",
+        "bConsumeStep": false
+      },
+      {
+        "ChoiceId": "D_MG3_Read",
+        "Text": "（警惕地观察她）",
         "bRequiresCheck": true,
         "Skill": "Psychology",
-        "Difficulty": "Hard",
-        "SuccessNodeId": "S1_2_PsychOK",
-        "FailureNodeId": "S1_2_PsychNo",
-        "RequiredClueId": "CL-02",
-        "RequiredFlag": "",
-        "StepCostType": "Ask",
+        "Difficulty": "Regular",
+        "SuccessNodeId": "Dock_MG_Psych_OK",
+        "FailureNodeId": "Dock_MG_Psych_No",
+        "StepCostType": "Ask"
+      }
+    ],
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_MG_1",
+    "SpeakerId": "Margaret",
+    "Text": "（亮出军刀，又收回去）打过仗的人。玛格丽特·黑尔。",
+    "NextNodeId": "Dock_MG_Converge",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_MG_2",
+    "SpeakerId": "Margaret",
+    "Text": "查了很久。这雾里有东西，我找那东西很久了。",
+    "NextNodeId": "Dock_MG_Converge",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_MG_Converge",
+    "SpeakerId": "Margaret",
+    "Text": "（见你的反应，反而笑了）放心，我不吃人。我听说，这雾里有东西。我找那东西很久了。",
+    "Choices": [
+      {
+        "ChoiceId": "D_MG_Join",
+        "Text": "「正好，我也在找真相。一起？」",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Dock_MG_Join",
+        "bConsumeStep": false
+      },
+      {
+        "ChoiceId": "D_MG_Refuse",
+        "Text": "「我只找人，不找『东西』。」",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Dock_MG_Refuse",
+        "bConsumeStep": false
+      },
+      {
+        "ChoiceId": "D_MG_Silent",
+        "Text": "（沉默，观察她的眼睛）",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Dock_MG_Silent",
+        "bConsumeStep": false
+      }
+    ],
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_MG_Join",
+    "SpeakerId": "Margaret",
+    "Text": "（点头）路上也好有个照应。",
+    "SetFlag": "MargaretJoined",
+    "NextNodeId": "Dock_MG_End",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_MG_Refuse",
+    "SpeakerId": "Margaret",
+    "Text": "（冷笑）在这城里，「人」和「东西」，往往是一回事。（她转身要走，又停下）我还会再来。",
+    "NextNodeId": "Dock_MG_End",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_MG_Silent",
+    "SpeakerId": "Margaret",
+    "Text": "（迎上你的目光，一字一顿）我没说谎。你要查的人，和我要找的东西，走的是同一条路。",
+    "NextNodeId": "Dock_MG_End",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_MG_End",
+    "SpeakerId": "Margaret",
+    "Text": "随你。不过查这案子的人，最好别一个人走夜路。（玛格丽特收起军刀，转身消失在雾里。）",
+    "NextNodeId": "",
+    "SceneId": "S1-1",
+    "DespawnActorTag": "NPC_Margaret"
+  },
+  {
+    "Name": "Dock_Workers_OK",
+    "SpeakerId": "Narrator",
+    "Text": "工人们七嘴八舌，拼出关键证词——「半夜有黑色小船靠岸，卸下来的东西会动，还带着海腥味。没人敢靠近。」",
+    "GrantClues": [
+      "CL-08"
+    ],
+    "NextNodeId": "Dock_Hub",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_Entry",
+    "SpeakerId": "Narrator",
+    "Text": "海雾酒馆。暖黄、喧闹，壁炉噼啪作响。你一进门，好几个酒客同时抬头，又低下头去。墙上贴满了发黄的失踪启事。",
+    "bIsCheckpoint": true,
+    "SceneId": "S1-1",
+    "NextNodeId": "Tavern_Entry_Say"
+  },
+  {
+    "Name": "Tavern_Entry_Say",
+    "SpeakerId": "Doris",
+    "Text": "喝点什么？……哦，你也来找人。",
+    "NextNodeId": "",
+    "SceneId": "S1-1",
+    "Choices": [
+      {
+        "ChoiceId": "T_D1_Nathan",
+        "Text": "「内森·阿彻，码头工。他常来吗？」",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Tavern_D_N",
+        "bConsumeStep": false
+      },
+      {
+        "ChoiceId": "T_D2_Wall",
+        "Text": "「这墙上贴的人，你认识多少？」",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Tavern_D_W",
+        "bConsumeStep": false
+      },
+      {
+        "ChoiceId": "T_D3_Look",
+        "Text": "（先环顾四周）",
+        "bRequiresCheck": true,
+        "Skill": "Investigation",
+        "Difficulty": "Regular",
+        "SuccessNodeId": "Tavern_D_Ob_OK",
+        "FailureNodeId": "Tavern_D_Ob_No",
+        "StepCostType": "Search"
+      }
+    ]
+  },
+  {
+    "Name": "Tavern_D_N",
+    "SpeakerId": "Doris",
+    "Text": "（擦杯子的手停了停）常来。",
+    "NextNodeId": "Tavern_D_Converge",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_D_W",
+    "SpeakerId": "Doris",
+    "Text": "（目光扫过墙壁，声音低下去）每一个。这城的酒馆老板娘，谁没送走过几个常客。",
+    "NextNodeId": "Tavern_D_Converge",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_D_Ob_OK_Say",
+    "SpeakerId": "Doris",
+    "Text": "（顺着你的目光，压低声音）别盯着他看。",
+    "NextNodeId": "Tavern_D_Converge",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_D_Converge",
+    "SpeakerId": "Doris",
+    "Text": "内森失踪前一晚还坐那儿，要了一杯最烈的，说「要去挣一笔大钱」。",
+    "Choices": [
+      {
+        "ChoiceId": "T_Money",
+        "Text": "「大钱？谁给他的？」",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Tavern_Money",
+        "bConsumeStep": false
+      },
+      {
+        "ChoiceId": "T_Afraid",
+        "Text": "「他看起来害怕吗？」",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Tavern_Afraid",
+        "bConsumeStep": false
+      },
+      {
+        "ChoiceId": "T_Read",
+        "Text": "（观察多丽丝是否隐瞒）",
+        "bRequiresCheck": true,
+        "Skill": "Psychology",
+        "Difficulty": "Regular",
+        "SuccessNodeId": "Tavern_Psych_OK",
+        "FailureNodeId": "Tavern_Psych_No",
+        "StepCostType": "Ask"
+      }
+    ],
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_Money",
+    "SpeakerId": "Doris",
+    "Text": "不知道。那晚之后，再没人见过他。",
+    "NextNodeId": "Tavern_Warn",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_Afraid",
+    "SpeakerId": "Doris",
+    "Text": "（想了想）不像怕。像……豁出去了。",
+    "NextNodeId": "Tavern_Warn",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_Warn",
+    "SpeakerId": "Doris",
+    "Text": "（顿了顿）外乡人，听我一句，这案子别再查了。上个查的人，现在也在墙上贴着呢。",
+    "Choices": [
+      {
+        "ChoiceId": "T_Brave",
+        "Text": "「我不怕。」",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Tavern_Brave",
+        "bConsumeStep": false
+      },
+      {
+        "ChoiceId": "T_Know",
+        "Text": "「所以你其实知道什么？」",
+        "bRequiresCheck": true,
+        "Skill": "Persuasion",
+        "Difficulty": "Regular",
+        "SuccessNodeId": "Tavern_Per_OK",
+        "FailureNodeId": "Tavern_Per_No",
+        "StepCostType": "Ask"
+      },
+      {
+        "ChoiceId": "T_News",
+        "Text": "（读墙上的旧报纸）",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Tavern_News",
+        "bConsumeStep": false,
+        "bOnceOnly": true
+      }
+    ],
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_Brave",
+    "SpeakerId": "Doris",
+    "Text": "（叹气）每个都这么说。",
+    "NextNodeId": "Tavern_Hub",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_Per_OK",
+    "SpeakerId": "Doris",
+    "Text": "（压低声音，暗示道）去海边的老教堂看看。（说完便不再接话）",
+    "NextNodeId": "Tavern_Hub",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_Per_No",
+    "SpeakerId": "Doris",
+    "Text": "闭口不谈，转身招呼别的客人。",
+    "NextNodeId": "Tavern_Hub",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_News",
+    "SpeakerId": "Narrator",
+    "Text": "三年前的《灰港日报》——「离奇连环失踪终告破：警方认定为集体溺水」。报纸边缘已经脆黄，配图上打捞队站在雾蒙蒙的礁石上。",
+    "GrantClues": [
+      "CL-10"
+    ],
+    "NextNodeId": "Tavern_Hub",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_Hub",
+    "SpeakerId": "Player",
+    "Text": "酒馆的喧闹里，藏着多少双眼睛。接下来？",
+    "Choices": [
+      {
+        "ChoiceId": "T_Q13_Watch",
+        "Text": "留意墙角的可疑酒客",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Tavern_Q13_Watch",
         "bConsumeStep": false,
         "bOnceOnly": true
       },
       {
-        "ChoiceId": "EndChapter",
-        "Text": "线索够了，回去整理调查笔记",
+        "ChoiceId": "T_Ruth_Arrive",
+        "Text": "门口传来响动，一个年轻女人推门而入",
         "bRequiresCheck": false,
+        "SuccessNodeId": "Tavern_Ruth_Entry",
+        "bConsumeStep": false,
+        "bOnceOnly": true
+      },
+      {
+        "ChoiceId": "T_GoHome",
+        "Text": "动身前往内森的住所",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Tavern_Leave_Home",
+        "bConsumeStep": false
+      }
+    ],
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_Q13_Watch",
+    "SpeakerId": "Narrator",
+    "Text": "壮汉腰间有刀、神情紧张，时不时瞥向门口。他察觉被盯，猛地站起：看什么看？！",
+    "Choices": [
+      {
+        "ChoiceId": "T_Q13_Trail",
+        "Text": "（跟踪他）",
+        "bRequiresCheck": true,
+        "Skill": "Stealth",
+        "Difficulty": "Regular",
+        "SuccessNodeId": "Tavern_Q13_Trail_OK",
+        "FailureNodeId": "Tavern_Q13_Caught",
+        "StepCostType": "Move"
+      },
+      {
+        "ChoiceId": "T_Q13_Question",
+        "Text": "（直接质问）",
+        "bRequiresCheck": true,
+        "Skill": "Persuasion",
+        "Difficulty": "Hard",
+        "SuccessNodeId": "Tavern_Q13_Question_OK",
+        "FailureNodeId": "Tavern_Q13_Caught",
+        "StepCostType": "Ask"
+      }
+    ],
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_Q13_Trail_OK",
+    "SpeakerId": "Narrator",
+    "Text": "你一路跟到码头仓库，听见他低声报信，还搜得一张接头纸条——上面只有一个日期和「西仓」二字。",
+    "GrantClues": [
+      "CL-25"
+    ],
+    "NextNodeId": "Tavern_Q13_End",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_Q13_Caught",
+    "SpeakerId": "Thug",
+    "Text": "被发现！码头流氓把酒瓶往桌上一磕，狞笑着逼过来：瞎晃悠什么？活腻了？！",
+    "Choices": [
+      {
+        "ChoiceId": "T_Q13_Fight",
+        "Text": "迎战！",
+        "bRequiresCheck": false,
+        "bTriggerCombat": true,
+        "CombatEncounterId": "ENC_Thug",
+        "VictoryNodeId": "Tavern_Q13_Win",
+        "DefeatNodeId": "Tavern_Q13_Faint",
+        "SuccessNodeId": "Tavern_Q13_Win",
+        "bConsumeStep": false
+      }
+    ],
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_Q13_End",
+    "SpeakerId": "Narrator",
+    "Text": "可疑酒客的事告一段落。（支线「可疑的酒客」完成）",
+    "GrantSkillPoints": 1,
+    "NextNodeId": "Tavern_Hub",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_Ruth_Entry",
+    "SpeakerId": "Ruth",
+    "Text": "（推门进来，径直走向你）你在找我弟弟？我是露丝·阿彻，内森的姐姐。",
+    "Choices": [
+      {
+        "ChoiceId": "T_R1_Help",
+        "Text": "「我是来帮你的。」",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Tavern_R_Help",
+        "bConsumeStep": false
+      },
+      {
+        "ChoiceId": "T_R2_How",
+        "Text": "「你怎么知道我在查他？」",
+        "bRequiresCheck": true,
+        "Skill": "Psychology",
+        "Difficulty": "Regular",
+        "SuccessNodeId": "Tavern_R_Psych_OK",
+        "FailureNodeId": "Tavern_R_Psych_No",
+        "StepCostType": "Ask"
+      },
+      {
+        "ChoiceId": "T_R3_Look",
+        "Text": "（观察她）",
+        "bRequiresCheck": true,
         "Skill": "Investigation",
         "Difficulty": "Regular",
-        "SuccessNodeId": "S1_2_End",
-        "FailureNodeId": "",
-        "RequiredClueId": "",
-        "RequiredFlag": "",
-        "StepCostType": "Move",
+        "SuccessNodeId": "Tavern_R_Ob_OK",
+        "FailureNodeId": "Tavern_R_Ob_No",
+        "StepCostType": "Search"
+      }
+    ],
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_R_Help",
+    "SpeakerId": "Ruth",
+    "Text": "（眼眶一红，又很快忍住）谢谢。",
+    "NextNodeId": "Tavern_R_Converge",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_R_Psych_OK",
+    "SpeakerId": "Ruth",
+    "Text": "（坦白）我一路跟着每一个来查内森的人。你一下船，我就看见了。",
+    "NextNodeId": "Tavern_R_Converge",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_R_Psych_No",
+    "SpeakerId": "Ruth",
+    "Text": "（只说）到处都在传。",
+    "NextNodeId": "Tavern_R_Converge",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_R_Converge",
+    "SpeakerId": "Ruth",
+    "Text": "报社的活我不干了。内森是我唯一的亲人，我找到他为止。你去过码头了？他们只给你一张名单，对不对？我带你去他住的地方。",
+    "Choices": [
+      {
+        "ChoiceId": "T_R_GoHome",
+        "Text": "「走吧，去内森的住所。」",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Tavern_Leave_Home",
+        "bConsumeStep": false
+      },
+      {
+        "ChoiceId": "T_R_Progress",
+        "Text": "「先说说，你查到哪一步了？」",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Tavern_R_Progress",
+        "bConsumeStep": false
+      },
+      {
+        "ChoiceId": "T_Q22_Archive",
+        "Text": "「去报社查内森的旧档案。」（露丝提议）",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Tavern_Q22_Entry",
+        "bConsumeStep": false,
+        "bOnceOnly": true
+      }
+    ],
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_R_Progress",
+    "SpeakerId": "Ruth",
+    "Text": "（摇头）只追到酒馆和码头，就差老教堂的入口——那地方我进不去。",
+    "NextNodeId": "Tavern_R_Converge",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_Q22_Entry",
+    "SpeakerId": "Narrator",
+    "Text": "《灰港回声》报社。深夜的档案室里，露丝抽出内森的旧档案——里面缺了一页。",
+    "SceneId": "S1-1",
+    "NextNodeId": "Tavern_Q22_Entry_Say"
+  },
+  {
+    "Name": "Tavern_Q22_Entry_Say",
+    "SpeakerId": "Ruth",
+    "Text": "（盯着缺页）有人先我们一步……是那个「船东代理」？",
+    "NextNodeId": "",
+    "SceneId": "S1-1",
+    "Choices": [
+      {
+        "ChoiceId": "T_Q22_Editor",
+        "Text": "（问主编）",
+        "bRequiresCheck": true,
+        "Skill": "Persuasion",
+        "Difficulty": "Regular",
+        "SuccessNodeId": "Tavern_Q22_Editor_OK",
+        "FailureNodeId": "Tavern_Q22_Editor_No",
+        "StepCostType": "Ask"
+      },
+      {
+        "ChoiceId": "T_Q22_Hand",
+        "Text": "（比对笔迹）",
+        "bRequiresCheck": true,
+        "Skill": "LibraryUse",
+        "Difficulty": "Hard",
+        "SuccessNodeId": "Tavern_Q22_Hand_OK",
+        "FailureNodeId": "Tavern_Q22_Hand_No",
+        "StepCostType": "Search"
+      }
+    ]
+  },
+  {
+    "Name": "Tavern_Q22_Editor_OK",
+    "SpeakerId": "Narrator",
+    "Text": "主编承认——",
+    "GrantClues": [
+      "CL-24"
+    ],
+    "NextNodeId": "Tavern_Q22_Editor_OK_Say",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_Q22_Editor_OK_Say",
+    "SpeakerId": "Editor",
+    "Text": "有个自称警局的人来借过档案，再没还回来。",
+    "NextNodeId": "Tavern_Q22_Editor_OK_After",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_Q22_Editor_OK_After",
+    "SpeakerId": "Narrator",
+    "Text": "他的眼神躲闪，似乎想起了什么又咽了回去。",
+    "NextNodeId": "Tavern_Q22_End",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_Q22_Hand_OK",
+    "SpeakerId": "Narrator",
+    "Text": "你在存档间比对笔迹，拼出被撕掉的一页：「……疑似被高薪招募，前往海边。」",
+    "GrantClues": [
+      "CL-24"
+    ],
+    "NextNodeId": "Tavern_Q22_End",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_Q22_End",
+    "SpeakerId": "Narrator",
+    "Text": "报社的线索就到这里。（支线「被撕掉的档案页」完成）",
+    "GrantSkillPoints": 1,
+    "NextNodeId": "Tavern_Q22_End_Say",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_Q22_End_Say",
+    "SpeakerId": "Ruth",
+    "Text": "走，去内森的住处——趁着夜色还没散。",
+    "NextNodeId": "Tavern_Leave_Home",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Home_Entry",
+    "SpeakerId": "Narrator",
+    "Text": "内森的出租屋。狭小的阁楼，一股潮湿的霉味。单人床、木桌、散乱衣物，窗外是雾中的屋顶。露丝一进门就僵在门口。",
+    "bIsCheckpoint": true,
+    "SceneId": "S1-1",
+    "NextNodeId": "Home_Entry_Say"
+  },
+  {
+    "Name": "Home_Entry_Say",
+    "SpeakerId": "Ruth",
+    "Text": "（声音发颤）他从来不会不辞而别。这屋子……还跟那天一样。",
+    "NextNodeId": "",
+    "SceneId": "S1-1",
+    "Choices": [
+      {
+        "ChoiceId": "H_Comfort",
+        "Text": "（轻轻拍拍她的肩）",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Home_Comfort",
+        "bConsumeStep": false
+      },
+      {
+        "ChoiceId": "H_Focus",
+        "Text": "「先别多想，找找他去哪了。」",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Home_Focus",
+        "bConsumeStep": false
+      },
+      {
+        "ChoiceId": "H_Wait",
+        "Text": "（让她在门口等着，自己先搜）",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Home_Wait",
+        "bConsumeStep": false
+      }
+    ]
+  },
+  {
+    "Name": "Home_Comfort",
+    "SpeakerId": "Ruth",
+    "Text": "（深吸一口气）我没事。",
+    "NextNodeId": "Home_Search",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Home_Focus",
+    "SpeakerId": "Ruth",
+    "Text": "（点头，勉强定神）你说得对。",
+    "NextNodeId": "Home_Search",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Home_Wait",
+    "SpeakerId": "Ruth",
+    "Text": "（摇头）不，我跟你一起。他的东西……我舍不得让别人动。",
+    "NextNodeId": "Home_Search",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Home_Search",
+    "SpeakerId": "Ruth",
+    "Text": "他的东西……我舍不得动。可要找到他，只能翻。这间屋子不大，值得翻的地方却不少。",
+    "Choices": [
+      {
+        "ChoiceId": "H_Diary",
+        "Text": "（读桌上的日记）",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Home_Diary",
+        "bConsumeStep": false,
+        "bOnceOnly": true
+      },
+      {
+        "ChoiceId": "H_Trash",
+        "Text": "（检查废纸篓）",
+        "bRequiresCheck": true,
+        "Skill": "Investigation",
+        "Difficulty": "Regular",
+        "SuccessNodeId": "Home_Trash_OK",
+        "FailureNodeId": "Home_Trash_No",
+        "StepCostType": "Search",
+        "bOnceOnly": true
+      },
+      {
+        "ChoiceId": "H_Photo",
+        "Text": "（看墙边相框）",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Home_Photo",
+        "bConsumeStep": false,
+        "bOnceOnly": true
+      },
+      {
+        "ChoiceId": "H_FollowUp",
+        "Text": "（翻完了，再问问露丝）",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Home_FollowUp",
+        "bConsumeStep": false
+      },
+      {
+        "ChoiceId": "Home_Search_Leave",
+        "Text": "（线索都查过了，离开阁楼）",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "",
         "bConsumeStep": false,
         "bOnceOnly": false
       }
     ],
-    "GrantClues": [],
-    "SanDelta": 0,
-    "HpDelta": 0,
-    "SetFlag": "",
-    "GrantSkillPoints": 0,
-    "bIsCheckpoint": false,
-    "SceneId": "S1-2"
+    "SceneId": "S1-1"
   },
   {
-    "Name": "S1_2_BeerOK",
+    "Name": "Home_Diary",
     "SpeakerId": "Narrator",
-    "PortraitId": "",
-    "Text": "三巡啤酒下肚，长桌上的话匣子开了。有个缺了门牙的老水手压低声音：『黑鸥号的船员从不靠岸——货是人抬下来的，蒙着布。有一回夜里我瞧见布底下动了一下……』他没说完，把剩下的酒一口闷了。",
-    "NextNodeId": "S1_2_Bar",
-    "Choices": [],
-    "GrantClues": ["CL-03"],
-    "SanDelta": -2,
-    "HpDelta": 0,
-    "SetFlag": "",
-    "GrantSkillPoints": 0,
-    "bIsCheckpoint": false,
-    "SceneId": "S1-2"
+    "Text": "日记写着：「雾里有人影在招手。上个月有个人给我一笔钱，让我去海边的老教堂。我不该去，可露丝的病……我得再挣点钱。」",
+    "GrantClues": [
+      "CL-04"
+    ],
+    "NextNodeId": "Home_Diary_Say1",
+    "SceneId": "S1-1"
   },
   {
-    "Name": "S1_2_BeerNo",
-    "SpeakerId": "Narrator",
-    "PortraitId": "",
-    "Text": "老水手们收了酒，谢了先生，然后集体闭了嘴。白花了一轮酒钱。",
-    "NextNodeId": "S1_2_Bar",
-    "Choices": [],
-    "GrantClues": [],
-    "SanDelta": 0,
-    "HpDelta": 0,
-    "SetFlag": "",
-    "GrantSkillPoints": 0,
-    "bIsCheckpoint": false,
-    "SceneId": "S1-2"
-  },
-  {
-    "Name": "S1_2_PsychOK",
-    "SpeakerId": "Narrator",
-    "PortraitId": "",
-    "Text": "你把码头工的话原样抛出来，老板娘擦杯子的手停了半拍——就是这半拍出卖了她。『城北榆树街十四号，』她头也不抬，『住着个自称学者的先生。他付的房租，够我买十个吧台。别说是我讲的。』",
-    "NextNodeId": "S1_2_Bar",
-    "Choices": [],
-    "GrantClues": ["CL-04"],
-    "SanDelta": 0,
-    "HpDelta": 0,
-    "SetFlag": "ScholarAddress",
-    "GrantSkillPoints": 1,
-    "bIsCheckpoint": false,
-    "SceneId": "S1-2"
-  },
-  {
-    "Name": "S1_2_PsychNo",
-    "SpeakerId": "Narrator",
-    "PortraitId": "",
-    "Text": "老板娘笑了笑，笑意没到眼睛里：「先生，本店只卖酒。」这话堵得严丝合缝。",
-    "NextNodeId": "S1_2_Bar",
-    "Choices": [],
-    "GrantClues": [],
-    "SanDelta": 0,
-    "HpDelta": 0,
-    "SetFlag": "",
-    "GrantSkillPoints": 0,
-    "bIsCheckpoint": false,
-    "SceneId": "S1-2"
-  },
-  {
-    "Name": "S1_2_End",
+    "Name": "Home_Diary_Say1",
     "SpeakerId": "Player",
-    "PortraitId": "",
-    "Text": "（把笔记合上。黑鸥号、夜半卸货、榆树街的『学者』——线索的尽头指向同一个地方。今夜，去看看。）",
+    "Text": "有人给他钱，让他去海边的老教堂。",
+    "NextNodeId": "Home_Diary_Say2",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Home_Diary_Say2",
+    "SpeakerId": "Ruth",
+    "Text": "老教堂？那地方十年前就封了！是谁……是谁给的钱？",
+    "NextNodeId": "Home_Search",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Home_Trash_OK",
+    "SpeakerId": "Narrator",
+    "Text": "你拼出被撕碎的信：「露丝，如果我回不来了，别找我。海里有东西。照顾好你自己。」",
+    "GrantClues": [
+      "CL-11"
+    ],
+    "NextNodeId": "Home_Search",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Home_Photo",
+    "SpeakerId": "Narrator",
+    "Text": "照片里内森和露丝并肩站着，背面写着「等春天一起去灯塔」。",
+    "GrantClues": [
+      "CL-16"
+    ],
+    "SanDelta": -1,
+    "NextNodeId": "Home_Photo_Say",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Home_Photo_Say",
+    "SpeakerId": "Ruth",
+    "Text": "（盯着相框，声音哽咽）「等春天一起去灯塔」。他总这么说。",
+    "NextNodeId": "Home_Search",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Home_FollowUp",
+    "SpeakerId": "Player",
+    "Text": "关于内森的行踪，还有最后的疑问。",
+    "Choices": [
+      {
+        "ChoiceId": "H_F1",
+        "Text": "「找到那个人，就找到内森了。」",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Home_F1",
+        "bConsumeStep": false
+      },
+      {
+        "ChoiceId": "H_Paste",
+        "Text": "（拼合碎信的残片）",
+        "bRequiresCheck": true,
+        "Skill": "Investigation",
+        "Difficulty": "Hard",
+        "SuccessNodeId": "Home_Paste_OK",
+        "FailureNodeId": "Home_Paste_No",
+        "StepCostType": "Search",
+        "bOnceOnly": true
+      },
+      {
+        "ChoiceId": "H_Odd",
+        "Text": "「你弟弟最近有没有提过奇怪的人？」",
+        "bRequiresCheck": true,
+        "Skill": "Psychology",
+        "Difficulty": "Regular",
+        "SuccessNodeId": "Home_Odd_OK",
+        "FailureNodeId": "Home_Odd_No",
+        "StepCostType": "Ask"
+      }
+    ],
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Home_F1",
+    "SpeakerId": "Ruth",
+    "Text": "（攥紧拳头）对。",
+    "NextNodeId": "Home_Exit",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Home_Paste_OK",
+    "SpeakerId": "Narrator",
+    "Text": "碎信终于拼合完整。内森在信里反复警告：「海里有东西。」",
+    "GrantClues": [
+      "CL-11"
+    ],
+    "NextNodeId": "Home_Exit",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Home_Odd_OK",
+    "SpeakerId": "Ruth",
+    "Text": "（想起）他说有个船东代理，出手很大方。",
+    "SetFlag": "ShipAgentHint",
+    "NextNodeId": "Home_Exit",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Home_Odd_No",
+    "SpeakerId": "Ruth",
+    "Text": "（摇头）没有。他最近话越来越少……我以为他只是累了。",
+    "NextNodeId": "Home_Exit",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Warehouse_Entry",
+    "SpeakerId": "Margaret",
+    "Text": "（压低声音）先别出声。这仓库三个月没人敢「路过」。（她握紧军刀，示意你跟上）",
+    "Choices": [
+      {
+        "ChoiceId": "W_Ground",
+        "Text": "（查看地面）",
+        "bRequiresCheck": true,
+        "Skill": "Investigation",
+        "Difficulty": "Regular",
+        "SuccessNodeId": "Warehouse_Emblem",
+        "FailureNodeId": "Warehouse_NoEmblem",
+        "StepCostType": "Search",
+        "bOnceOnly": true
+      },
+      {
+        "ChoiceId": "W_TarpAsk",
+        "Text": "「那帆布下面是什么？」",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Warehouse_TarpAsk",
+        "bConsumeStep": false
+      },
+      {
+        "ChoiceId": "W_Follow",
+        "Text": "（沉默地跟紧玛格丽特）",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Warehouse_Encounter",
+        "bConsumeStep": false
+      }
+    ],
+    "bIsCheckpoint": true,
+    "SceneId": "S1-1",
+    "NextLevelName": "L_Chapter2"
+  },
+  {
+    "Name": "Warehouse_Emblem",
+    "SpeakerId": "Narrator",
+    "Text": "你看清地面刻着一枚螺旋纹章，中心是下沉的漩涡，边缘有七个等距圆点。刻痕很新，像被反复描画过。",
+    "GrantClues": [
+      "CL-02"
+    ],
+    "NextNodeId": "Warehouse_Encounter",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Warehouse_TarpAsk",
+    "SpeakerId": "Margaret",
+    "Text": "（盯着货堆深处）最好永远别知道。",
+    "NextNodeId": "Warehouse_Encounter",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Warehouse_Encounter",
+    "SpeakerId": "Thug",
+    "Text": "教团打手从阴影中走出，一前一后堵住去路：不该来的地方，你们偏要进来。",
+    "Choices": [
+      {
+        "ChoiceId": "W_Fight",
+        "Text": "（拔刀迎战！）",
+        "bRequiresCheck": false,
+        "bTriggerCombat": true,
+        "CombatEncounterId": "ENC_CultThugs",
+        "VictoryNodeId": "Warehouse_FightWin",
+        "DefeatNodeId": "Warehouse_Faint",
+        "SuccessNodeId": "Warehouse_FightWin",
+        "bConsumeStep": false
+      },
+      {
+        "ChoiceId": "W_Sneak",
+        "Text": "（潜行绕开）",
+        "bRequiresCheck": true,
+        "Skill": "Stealth",
+        "Difficulty": "Regular",
+        "SuccessNodeId": "Warehouse_Sneak_OK",
+        "FailureNodeId": "Warehouse_SneakFail",
+        "StepCostType": "Move"
+      },
+      {
+        "ChoiceId": "W_Persuade",
+        "Text": "「我们只是路过，不想惹麻烦。」",
+        "bRequiresCheck": true,
+        "Skill": "Persuasion",
+        "Difficulty": "Hard",
+        "SuccessNodeId": "Warehouse_Per_OK",
+        "FailureNodeId": "Warehouse_PerFail",
+        "StepCostType": "Ask"
+      }
+    ],
+    "SceneId": "S1-1",
+    "NextLevelName": "L_Chapter2"
+  },
+  {
+    "Name": "Warehouse_SneakFail",
+    "SpeakerId": "Narrator",
+    "Text": "你的鞋跟磕在木板上，回声在仓库里荡开。打手猛地回头，抄起家伙扑来——",
+    "SceneId": "S1-1",
+    "NextLevelName": "L_Chapter2",
+    "NextNodeId": "Warehouse_SneakFail_Say"
+  },
+  {
+    "Name": "Warehouse_SneakFail_Say",
+    "SpeakerId": "Thug",
+    "Text": "果然有老鼠！",
     "NextNodeId": "",
-    "Choices": [],
-    "GrantClues": [],
-    "SanDelta": 0,
-    "HpDelta": 0,
-    "SetFlag": "",
-    "GrantSkillPoints": 0,
-    "bIsCheckpoint": false,
-    "SceneId": "S1-2"
+    "SceneId": "S1-1",
+    "Choices": [
+      {
+        "ChoiceId": "W_SF_Fight",
+        "Text": "迎战！",
+        "bRequiresCheck": false,
+        "bTriggerCombat": true,
+        "CombatEncounterId": "ENC_CultThugs",
+        "VictoryNodeId": "Warehouse_FightWin",
+        "DefeatNodeId": "Warehouse_Faint",
+        "SuccessNodeId": "Warehouse_FightWin",
+        "bConsumeStep": false
+      }
+    ]
+  },
+  {
+    "Name": "Warehouse_PerFail",
+    "SpeakerId": "Thug",
+    "Text": "（冷笑）路过？这仓库，三个月没人敢「路过」了。（他吹了声口哨，两人围了上来）",
+    "Choices": [
+      {
+        "ChoiceId": "W_PF_Fight",
+        "Text": "迎战！",
+        "bRequiresCheck": false,
+        "bTriggerCombat": true,
+        "CombatEncounterId": "ENC_CultThugs",
+        "VictoryNodeId": "Warehouse_FightWin",
+        "DefeatNodeId": "Warehouse_Faint",
+        "SuccessNodeId": "Warehouse_FightWin",
+        "bConsumeStep": false
+      }
+    ],
+    "SceneId": "S1-1",
+    "NextLevelName": "L_Chapter2"
+  },
+  {
+    "Name": "Warehouse_FightWin_Say",
+    "SpeakerId": "Margaret",
+    "Text": "（抹了把军刀）走，趁他们没喊人。",
+    "NextNodeId": "Warehouse_Tarp",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Warehouse_Faint_Say1",
+    "SpeakerId": "Margaret",
+    "Text": "（见你睁眼，松了口气）醒了？你晕了整整半夜。",
+    "NextNodeId": "Warehouse_Faint_Say2",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Warehouse_Faint_Say2",
+    "SpeakerId": "Ruth",
+    "Text": "（压低声音）天快亮了，东西我们只翻了一半。",
+    "NextNodeId": "Warehouse_Tarp",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Warehouse_Tarp",
+    "SpeakerId": "Player",
+    "Text": "货堆深处，一块巨大的帆布下似乎盖着什么。散着若有若无的腥气。",
+    "Choices": [
+      {
+        "ChoiceId": "W_Tarp_Open",
+        "Text": "（掀开帆布）",
+        "bRequiresCheck": true,
+        "Skill": "Investigation",
+        "Difficulty": "Regular",
+        "SuccessNodeId": "Warehouse_Tarp_OK",
+        "FailureNodeId": "Warehouse_Tarp_No",
+        "StepCostType": "Search",
+        "bOnceOnly": true
+      },
+      {
+        "ChoiceId": "W_Tarp_Leave",
+        "Text": "别碰。离开这里。",
+        "bRequiresCheck": false,
+        "SuccessNodeId": "Warehouse_ChapterEnd",
+        "bConsumeStep": false
+      }
+    ],
+    "SceneId": "S1-1",
+    "NextLevelName": "L_Chapter2"
+  },
+  {
+    "Name": "Warehouse_Tarp_OK",
+    "SpeakerId": "Narrator",
+    "Text": "帆布下是黏滑的痕迹，混着鳞片，散发浓烈海腥味。你只觉胃里翻涌。",
+    "GrantClues": [
+      "CL-12"
+    ],
+    "SanDelta": -2,
+    "NextNodeId": "Warehouse_Tarp_OK_Say",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Warehouse_Tarp_OK_Say",
+    "SpeakerId": "Margaret",
+    "Text": "（脸色惨白）是它……就是它……",
+    "NextNodeId": "Warehouse_ChapterEnd",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Warehouse_ChapterEnd",
+    "SpeakerId": "Narrator",
+    "Text": "三人离开仓库。露丝忽然盯着你抄下的纹章记录，手开始发抖：这纹章……我见过！在码头工头的衣服上，在警局副手的领带夹上！\n玛格丽特（点头）：所以谁也靠不住。\n调查员：（这城，已经被他们渗透了。明天一早——去灰港大学，找懂纹章的人。）\n\n—— 第一章 · 海雾中的失踪 · 完 ——",
+    "SceneId": "S1-1",
+    "NextLevelName": "L_Chapter2"
+  },
+  {
+    "Name": "Tavern_Leave_Home",
+    "SpeakerId": "Ruth",
+    "Text": "走，我带你去内森的住处。他要是留下了什么，一定在那里。（酒馆之外，露丝带你穿过雾巷，走向内森的阁楼。）",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Prologue_SpyOK",
+    "SpeakerId": "Narrator",
+    "Text": "雾里有人影一闪，再定睛只剩白茫。船夫顺着你的目光看去，脸色一僵。",
+    "NextNodeId": "Prologue_Converge",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Prologue_SpyNo",
+    "SpeakerId": "Narrator",
+    "Text": "什么也看不清。",
+    "NextNodeId": "Prologue_SpyNo_Say",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_F_Ob_OK",
+    "SpeakerId": "Narrator",
+    "Text": "你注意到工头袖口沾着黑灰，像去过废仓库。他没察觉你盯着看。",
+    "NextNodeId": "Dock_F_Converge",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_F_Ob_No",
+    "SpeakerId": "Narrator",
+    "Text": "没看出什么特别的。",
+    "NextNodeId": "Dock_F_Ob_No_Say",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_Q11_Calm_No",
+    "SpeakerId": "Narrator",
+    "Text": "他抱住头，不再说话。",
+    "NextNodeId": "Dock_Q11_End",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_Q11_Cycle_No",
+    "SpeakerId": "Narrator",
+    "Text": "他浑身发抖，口齿不清。",
+    "NextNodeId": "Dock_Q11_End",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_MG_Psych_OK",
+    "SpeakerId": "Narrator",
+    "Text": "你判断她暂时没有敌意，只是戒备惯了。",
+    "NextNodeId": "Dock_MG_Converge",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_MG_Psych_No",
+    "SpeakerId": "Narrator",
+    "Text": "难以判断她的来意，你绷紧了神经。",
+    "NextNodeId": "Dock_MG_Converge",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_Workers_No",
+    "SpeakerId": "Narrator",
+    "Text": "工人们见你靠近，纷纷散开，不肯多说。",
+    "NextNodeId": "Dock_Hub",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_D_Ob_OK",
+    "SpeakerId": "Narrator",
+    "Text": "墙角坐着一个壮汉，一直没抬头，像在等什么人。",
+    "NextNodeId": "Tavern_D_Ob_OK_Say",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_D_Ob_No",
+    "SpeakerId": "Narrator",
+    "Text": "没看出什么。",
+    "NextNodeId": "Tavern_D_Converge",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_Psych_OK",
+    "SpeakerId": "Narrator",
+    "Text": "她手指绞着抹布，确有难言之隐。",
+    "NextNodeId": "Tavern_Warn",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_Psych_No",
+    "SpeakerId": "Narrator",
+    "Text": "看不出什么。",
+    "NextNodeId": "Tavern_Warn",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_Q13_Question_OK",
+    "SpeakerId": "Narrator",
+    "Text": "他慌乱间露出马脚，你逼问出他今晚要去码头仓库「接新人」。他丢下酒钱夺门而逃。",
+    "NextNodeId": "Tavern_Q13_End",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_Q13_Win",
+    "SpeakerId": "Narrator",
+    "Text": "流氓捂着头跌跌撞撞逃出门去。酒馆里死一般安静，多丽丝默默递来一块干净的布。",
+    "NextNodeId": "Tavern_Q13_End",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_Q13_Faint",
+    "SpeakerId": "Narrator",
+    "Text": "眼前一黑。醒来时你躺在酒馆后巷，浑身酒气，头还在嗡嗡作响——他们把你扔了出来。多丽丝不知何时守在旁边，往你手里塞了杯醒酒的黑咖啡。",
+    "NextNodeId": "Tavern_Q13_End",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_R_Ob_OK",
+    "SpeakerId": "Narrator",
+    "Text": "她眼睛红肿，显然哭过，却把相机攥得死紧。",
+    "NextNodeId": "Tavern_R_Converge",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_R_Ob_No",
+    "SpeakerId": "Narrator",
+    "Text": "没看出什么。",
+    "NextNodeId": "Tavern_R_Converge",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_Q22_Editor_No",
+    "SpeakerId": "Narrator",
+    "Text": "主编矢口否认，把你往外赶。",
+    "NextNodeId": "Tavern_Q22_End",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_Q22_Hand_No",
+    "SpeakerId": "Narrator",
+    "Text": "翻遍了存档间，无果。",
+    "NextNodeId": "Tavern_Q22_End",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Home_Trash_No",
+    "SpeakerId": "Narrator",
+    "Text": "碎信被风吹散，你只拼出「别找我」三个字。",
+    "NextNodeId": "Home_Search",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Home_Paste_No",
+    "SpeakerId": "Narrator",
+    "Text": "只拼出「海里有……」。",
+    "NextNodeId": "Home_Exit",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Home_Exit",
+    "SpeakerId": "Narrator",
+    "Text": "线索都指向海边的老教堂。玛格丽特在码头尽头等着——工头袖口的黑灰、老水手的黑船、纸条上的「西仓」，全都指向码头西边那座废仓库。三人趁着夜色出发。\n（本章尾声将至——去往码头西边的废仓库，一探究竟。）",
+    "NextNodeId": "",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Warehouse_NoEmblem",
+    "SpeakerId": "Narrator",
+    "Text": "纹章被污物遮住，看不真切。",
+    "NextNodeId": "Warehouse_Encounter",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Warehouse_Sneak_OK",
+    "SpeakerId": "Narrator",
+    "Text": "三人贴着货箱无声通过，避开了打手的视线。露丝攥着相机，大气都不敢出。",
+    "NextNodeId": "Warehouse_Tarp",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Warehouse_Per_OK",
+    "SpeakerId": "Narrator",
+    "Text": "打手将信将疑，侧身让开一条路。（他盯着你们走过，手始终按在棍棒上）",
+    "NextNodeId": "Warehouse_Tarp",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Warehouse_FightWin",
+    "SpeakerId": "Narrator",
+    "Text": "两个打手瘫倒在货箱之间。",
+    "NextNodeId": "Warehouse_FightWin_Say",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Warehouse_Faint",
+    "SpeakerId": "Narrator",
+    "Text": "油灯在眼前晃成一片，后脑一沉，世界黑了下去。……你从地上醒来，后脑钝痛，油灯已经熄了，天边泛着灰白。玛格丽特蹲在你身边，正把你搭在木箱上的胳膊挪开。露丝蹲在门口望风。",
+    "NextNodeId": "Warehouse_Faint_Say1",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Warehouse_Tarp_No",
+    "SpeakerId": "Narrator",
+    "Text": "帆布下的轮廓一闪而过，油布滑腻腻的。你缩回了手——有些东西，不看比看更安全。",
+    "NextNodeId": "Warehouse_ChapterEnd",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Dock_Leave_End",
+    "SpeakerId": "Narrator",
+    "Text": "码头上能打听的都打听到了。海雾酒馆的招牌在雾中闪着微光——内森失踪前最后一晚，就在那里。",
+    "NextNodeId": "",
+    "SceneId": "S1-1"
   }
 ]

@@ -1,6 +1,8 @@
 #include "Runtime/ILGameModeBase.h"
 
+#include "Data/ILDataTypes.h"
 #include "Engine/DataTable.h"
+#include "Kismet/GameplayStatics.h"
 #include "Runtime/ILGameInstance.h"
 #include "Subsystems/ILDialogueRunner.h"
 #include "Subsystems/ILGameSessionSubsystem.h"
@@ -42,8 +44,31 @@ void AILGameModeBase::BeginPlay()
 		{
 			DialogueRunner->RestoreState(ILGameInst->GetPendingUsedChoiceIds(), ILGameInst->GetPendingRollSeed());
 			ILGameInst->ClearPendingRunnerState();
+
+			// 跨关卡读档：装配完成后从检查点自动恢复对话（原地读档由既有调用方处理）
+			if (ILGameInst->ConsumePendingCheckpointResume())
+			{
+				ResumeFromCheckpoint();
+			}
 		}
 	}
+
+	// 剧情消失复现：按 GameInstance 记录的已消失集合销毁对应 NPC（读档/切关后防止复活穿帮）
+	if (ILGameInst != nullptr)
+	{
+		for (const FName Tag : ILGameInst->GetDespawnedActorTags())
+		{
+			TArray<AActor*> Targets;
+			UGameplayStatics::GetAllActorsWithTag(this, Tag, Targets);
+			for (AActor* Target : Targets)
+			{
+				Target->Destroy();
+			}
+		}
+	}
+
+	// 场景入场旁白：查表后广播，PC 侧延迟到黑屏淡入结束再播放
+	RequestSceneNarrations(SceneId);
 }
 
 void AILGameModeBase::StartDialogue(FName StartNodeId)
@@ -78,4 +103,49 @@ void AILGameModeBase::FinishRun(FName EndingId)
 	{
 		Session->FinishRun(EndingId);
 	}
+}
+
+void AILGameModeBase::RequestSceneNarrations(FName InSceneId)
+{
+	// 表未配置 = 功能未启用：静默返回，不产生错误刷屏
+	if (InSceneId.IsNone() || SceneNarrationTable.IsNull())
+	{
+		return;
+	}
+
+	UDataTable* Table = SceneNarrationTable.LoadSynchronous();
+	if (Table == nullptr)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[IL] SceneNarrationTable 加载失败：%s"), *SceneNarrationTable.ToString());
+		return;
+	}
+
+	// 收集本场景旁白后按 Order 稳定排序（Sort 不稳定，同 Order 会乱序）
+	TArray<const FILNarrationRow*> Matches;
+	for (const TPair<FName, uint8*>& Pair : Table->GetRowMap())
+	{
+		const FILNarrationRow* Row = reinterpret_cast<const FILNarrationRow*>(Pair.Value);
+		if (Row != nullptr && Row->SceneId == InSceneId && !Row->Text.IsEmpty())
+		{
+			Matches.Add(Row);
+		}
+	}
+	Matches.StableSort([](const FILNarrationRow& A, const FILNarrationRow& B)
+	{
+		return A.Order < B.Order;
+	});
+
+	// 空结果不广播：避免 PC 侧白白清场
+	if (Matches.Num() == 0 || Session == nullptr)
+	{
+		return;
+	}
+
+	TArray<FText> Lines;
+	Lines.Reserve(Matches.Num());
+	for (const FILNarrationRow* Row : Matches)
+	{
+		Lines.Add(Row->Text);
+	}
+	Session->BroadcastSceneNarrations(Lines);
 }

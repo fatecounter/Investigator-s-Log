@@ -26,6 +26,10 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "Run")
 	FName CurrentCheckpointNodeId;
 
+	/** 本局已被剧情销毁的 Actor Tag 集合（读档后按集合复现销毁，防止消失 NPC 复活穿帮）。 */
+	UPROPERTY(BlueprintReadOnly, Category = "Run")
+	TSet<FName> DespawnedActorTags;
+
 	/** 重置为新周目：清空模型、按属性回满、按全局配置给初始技能点。 */
 	UFUNCTION(BlueprintCallable, Category = "Run")
 	void ResetRun();
@@ -76,6 +80,20 @@ public:
 	/** 清除待恢复标记（Runner 注入完成后调用）。 */
 	void ClearPendingRunnerState() { bHasPendingRunnerState = false; }
 
+	/** 记录一个剧情销毁的 Actor Tag（Session 销毁请求入口调用）。 */
+	void AddDespawnedActorTag(FName Tag) { DespawnedActorTags.Add(Tag); }
+
+	/** 取已消失 Actor Tag 集合（GameMode 装配时按集合复现销毁）。 */
+	const TSet<FName>& GetDespawnedActorTags() const { return DespawnedActorTags; }
+
+	/** 取走并清除「跨关卡读档待恢复检查点」标记（GameMode 装配 Runner 后消费）。 */
+	bool ConsumePendingCheckpointResume()
+	{
+		const bool bPending = bPendingCheckpointResume;
+		bPendingCheckpointResume = false;
+		return bPending;
+	}
+
 private:
 	/** 读档暂存：Runner 每关新建，其状态在 GameMode 装配时注入。 */
 	TSet<FName> PendingUsedChoiceIds;
@@ -85,4 +103,7 @@ private:
 
 	/** 是否存在待注入的运行器状态。 */
 	bool bHasPendingRunnerState = false;
+
+	/** 跨关卡读档待恢复检查点的标记（新关卡 GameMode 装配 Runner 后消费）。 */
+	bool bPendingCheckpointResume = false;
 };

@@ -1,9 +1,11 @@
 #include "Subsystems/ILDialogueRunner.h"
 
 #include "Core/ILCheckSystem.h"
+#include "Core/ILCombatSystem.h"
 #include "Data/ILGameSettings.h"
 #include "Engine/DataTable.h"
 #include "Runtime/ILGameInstance.h"
+#include "Runtime/ILGameModeBase.h"
 #include "Subsystems/ILGameSessionSubsystem.h"
 
 void UILDialogueRunner::Initialize(UDataTable* InDialogueTable, UDataTable* InClueTable, UILGameSessionSubsystem* InSession)
@@ -32,7 +34,7 @@ void UILDialogueRunner::StartAt(FName NodeId)
 
 void UILDialogueRunner::Advance()
 {
-	if (bWaitingForRoll)
+	if (bWaitingForRoll || bCombatPending)
 	{
 		return;
 	}
@@ -46,10 +48,9 @@ void UILDialogueRunner::Advance()
 	{
 		return;
 	}
-	if (!Node.NextNodeId.IsNone())
-	{
-		EnterNode(Node.NextNodeId);
-	}
+	// 收尾节点（NextNodeId 为 None）：EnterNode 走空节点分支广播 None，
+	// PC 据此收起对话并切回探索态——修复「对话结束卡死界面」
+	EnterNode(Node.NextNodeId);
 }
 
 bool UILDialogueRunner::GetCurrentNode(FILDialogueNode& OutNode) const
@@ -114,7 +115,7 @@ float UILDialogueRunner::GetChoiceSuccessChance(const FILDialogueChoice& Choice)
 
 void UILDialogueRunner::SelectChoice(int32 ChoiceIndex)
 {
-	if (bWaitingForRoll || Session == nullptr)
+	if (bWaitingForRoll || bCombatPending || Session == nullptr)
 	{
 		return;
 	}
@@ -139,9 +140,47 @@ void UILDialogueRunner::SelectChoice(int32 ChoiceIndex)
 		UsedChoiceIds.Add(Choice.ChoiceId);
 	}
 
-	// 无检定选项：线性进入结果节点（无检定语义下复用 SuccessNodeId 承载跳转）
+	// 无检定选项：战斗触发或线性跳转
 	if (!Choice.bRequiresCheck)
 	{
+		// 战斗选项：整场自动结算 → 缓存待决结果 → 广播（战斗面板回放日志后回调 ResolveCombat）
+		if (Choice.bTriggerCombat)
+		{
+			AILGameModeBase* GM = nullptr;
+			if (UGameInstance* GameInst = Session->GetGameInstance())
+			{
+				GM = GameInst->GetWorld() ? Cast<AILGameModeBase>(GameInst->GetWorld()->GetAuthGameMode()) : nullptr;
+			}
+			const FILCombatEncounterRow* EncRow = (GM && GM->GetCombatEncounterTable())
+				? GM->GetCombatEncounterTable()->FindRow<FILCombatEncounterRow>(Choice.CombatEncounterId, TEXT("CombatEncounter"))
+				: nullptr;
+			if (EncRow == nullptr || EncRow->Enemies.Num() == 0)
+			{
+				// 遭遇缺失防御：日志点破 + 降级走失败节点，绝不静默卡死
+				UE_LOG(LogTemp, Error, TEXT("[IL战斗] 遭遇缺失或为空: %s，降级进入失败节点"), *Choice.CombatEncounterId.ToString());
+				EnterNode(Choice.DefeatNodeId.IsNone() ? Choice.FailureNodeId : Choice.DefeatNodeId);
+				return;
+			}
+			FILCombatantDef PlayerDef = UILCombatSystem::MakeCombatantFromModel(
+				Session->GetModel(), NSLOCTEXT("IL", "PlayerCombatant", "调查员"));
+			TArray<FILCombatantDef> Enemies;
+			Enemies.Reserve(EncRow->Enemies.Num());
+			for (const FILCombatantDef& Template : EncRow->Enemies)
+			{
+				Enemies.Add(UILCombatSystem::MakeEnemy(Template));
+			}
+			const UILGameSettings* Settings = GetDefault<UILGameSettings>();
+			UILCombatSystem::RunFullCombat(
+				PlayerDef, Enemies, Session->GetRollStream(), PendingCombatResult,
+				Settings ? Settings->CriticalSuccessMax : 5,
+				Settings ? Settings->CriticalFailureMin : 96);
+			PendingVictoryNodeId = Choice.VictoryNodeId;
+			PendingDefeatNodeId = Choice.DefeatNodeId;
+			bCombatPending = true;
+			Session->OnCombatStarted.Broadcast(Choice.CombatEncounterId);
+			return;
+		}
+		// 普通无检定：线性进入结果节点（无检定语义下复用 SuccessNodeId 承载跳转）
 		EnterNode(Choice.SuccessNodeId);
 		return;
 	}
@@ -233,5 +272,46 @@ void UILDialogueRunner::EnterNode(FName NodeId)
 		}
 	}
 
+	// 节点副作用扩展：世界表现类动作只请求不执行（Runner 不碰 Actor，执行方为 PC 订阅者）。
+	// 语义与 GrantClues 一致=进入节点即触发；收尾节点意味着文案显示的同时开始转场/消失，
+	// 对话 UI 的强制收起由 PC 处理器负责，保证状态一致。
+	if (!Node->TeleportTargetTag.IsNone())
+	{
+		Session->RequestTeleportToTag(Node->TeleportTargetTag);
+	}
+	if (!Node->DespawnActorTag.IsNone())
+	{
+		Session->RequestDespawnByTag(Node->DespawnActorTag);
+	}
+	if (!Node->NextLevelName.IsNone())
+	{
+		Session->RequestLevelSwitch(Node->NextLevelName);
+	}
+
 	Session->OnDialogueNodeChanged.Broadcast(NodeId);
+}
+
+void UILDialogueRunner::ResolveCombat()
+{
+	if (!bCombatPending || Session == nullptr)
+	{
+		return;
+	}
+	bCombatPending = false;
+
+	// 一次性回写战斗净伤害：归零由 ApplyHPDelta 内部自动触发昏迷隐藏记账
+	if (PendingCombatResult.PlayerNetHpDelta != 0)
+	{
+		Session->ApplyHPDelta(PendingCombatResult.PlayerNetHpDelta);
+	}
+	const FName NextNode = PendingCombatResult.bPlayerVictory ? PendingVictoryNodeId : PendingDefeatNodeId;
+
+	// 清空待决态，防止重复 Resolve（成对解锁铁律）
+	PendingCombatResult = FILCombatResult();
+	PendingVictoryNodeId = NAME_None;
+	PendingDefeatNodeId = NAME_None;
+
+	// 先广播收战斗面板（PC 隐藏 UI/切输入上下文），再进节点弹对话——顺序保证面板不叠
+	Session->OnCombatFinished.Broadcast();
+	EnterNode(NextNode);
 }

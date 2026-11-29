@@ -5,13 +5,16 @@
 #include "GameFramework/PlayerController.h"
 #include "ILPlayerController.generated.h"
 
+class AILTopDownPawn;
 class UInputAction;
 class UInputMappingContext;
+class UILCombatWidget;
 class UILDialogueRunner;
 class UILDialogueWidget;
 class UILDiceRollWidget;
 class UILHUDWidget;
 class UILInteractionComponent;
+class UILNarrationWidget;
 class UILResultWidget;
 
 /**
@@ -56,6 +59,14 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	TSubclassOf<UILResultWidget> ResultWidgetClass;
 
+	/** 战斗面板类（WBP_Combat）。 */
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSubclassOf<UILCombatWidget> CombatWidgetClass;
+
+	/** 场景旁白字幕类（WBP_Narration，父类 UILNarrationWidget）。 */
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSubclassOf<UILNarrationWidget> NarrationWidgetClass;
+
 protected:
 	/** BeginPlay 后创建常驻 UI 并订阅会话委托（对话推进/骰子请求/结算）。 */
 	void InitSessionUI();
@@ -75,11 +86,64 @@ protected:
 	/** 骰子动画结束：解锁对话选项列表（与 SetRollPending(true) 成对）。 */
 	UFUNCTION()
 	void HandleDiceRollResolved();
+
+	/** 战斗开始：动态取运行器并弹出战斗面板回放（与 HandleCombatFinished 成对）。 */
+	UFUNCTION()
+	void HandleCombatStarted(FName EncounterId);
+
+	/** 战斗回放结束：收起面板并交还输入（后续 OnDialogueNodeChanged 接管对话 UI）。 */
+	UFUNCTION()
+	void HandleCombatFinished();
+
+	// ---- 世界动作执行器（Runner 副作用请求 → 本类落地黑屏/传送/销毁/切关）----
+
+	/** 转场请求：收起对话 → 黑屏淡入 → 延时传送 Pawn → 淡出变亮。 */
+	UFUNCTION()
+	void HandleTeleportRequested(FName TargetTag);
+
+	/** 转场定时回调：执行实际传送（BindUObject 携带参数需 UFUNCTION）。 */
+	UFUNCTION()
+	void ExecuteTeleport(FName TargetTag);
+
+	/** 剧情消失请求：按 Tag 销毁场景 Actor（记账已在 Session 完成）。 */
+	UFUNCTION()
+	void HandleDespawnRequested(FName ActorTag);
+
+	/** 关卡切换请求：黑屏淡入 → 延时 OpenLevel。 */
+	UFUNCTION()
+	void HandleLevelSwitchRequested(FName LevelName);
+
+	/** 切关定时回调：执行 OpenLevel。 */
+	UFUNCTION()
+	void ExecuteLevelSwitch(FName LevelName);
+
+	/** 转场/切关时收起对话 UI 并切回探索态（与对话自然结束同一表现）。 */
+	void EndDialoguePresentation();
+
+	// ---- 场景旁白字幕（GameMode 查表 → Session 广播 → 本类延迟播放）----
+
+	/** 场景旁白请求：暂存文本并延迟到黑屏淡入结束后播放（覆盖式，先清上一场景残留）。 */
+	UFUNCTION()
+	void HandleSceneNarrationsRequested(const TArray<FText>& Lines);
+
+	/** 延迟回调：把暂存的旁白交给字幕控件连播。 */
+	void StartPendingNarrations();
+
+	/** 立即清空旁白字幕队列（切场景/读档时调用）。 */
+	UFUNCTION(BlueprintCallable, Category = "UI|Narration")
+	void ClearNarrations();
+
 	virtual void BeginPlay() override;
 	virtual void SetupInputComponent() override;
 
 	/** 交互键触发（转发给交互检测组件）。 */
 	void OnInteractPressed();
+
+	/** 对话推进键触发（空格；转发运行器 Advance，带选项节点内部自动忽略）。 */
+	void OnSkipOrAdvancePressed();
+
+	/** 跳跃键触发（空格；转发当前 Pawn 的 Jump，仅探索态 Pawn 有效）。 */
+	void OnJumpPressed();
 
 	/** 调试：F5 保存周目（存档槽 ILSaveSlot），屏幕消息反馈结果。 */
 	UFUNCTION()
@@ -105,6 +169,14 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	TObjectPtr<UInputAction> InteractAction;
 
+	/** 对话推进输入动作（空格；IA_SkipOrAdvance）。 */
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	TObjectPtr<UInputAction> SkipOrAdvanceAction;
+
+	/** 跳跃输入动作（空格；探索态）。 */
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	TObjectPtr<UInputAction> JumpAction;
+
 	/** 交互检测组件（控制器持有，与 Pawn 解耦）。 */
 	UPROPERTY(VisibleAnywhere, Category = "Interaction")
 	TObjectPtr<UILInteractionComponent> InteractionComponent;
@@ -124,6 +196,27 @@ protected:
 	/** 结算界面实例（首次结算时懒创建）。 */
 	UPROPERTY()
 	TObjectPtr<UILResultWidget> ResultWidget;
+
+	/** 战斗面板实例（InitSessionUI 创建，事件驱动显示）。 */
+	UPROPERTY()
+	TObjectPtr<UILCombatWidget> CombatWidget;
+
+	/** 旁白字幕实例（InitSessionUI 创建，常驻，事件驱动播放）。 */
+	UPROPERTY()
+	TObjectPtr<UILNarrationWidget> NarrationWidget;
+
+	/** 当前挂起的旁白延迟播放定时器（重新请求时重置）。 */
+	FTimerHandle NarrationStartTimer;
+
+	/** 旁白播放前的延迟秒数（与开场黑屏淡入 0.6s 对齐）。 */
+	UPROPERTY(EditDefaultsOnly, Category = "UI|Narration")
+	float NarrationStartDelay = 0.7f;
+
+	/** 暂存的待播放旁白文本（延迟窗口内可被新请求覆盖）。 */
+	TArray<FText> PendingNarrations;
+
+	/** 转场延迟执行定时器（成员句柄便于防重入清旧）。 */
+	FTimerHandle TeleportTimerHandle;
 
 	/** 会话委托是否已订阅（防重复绑定）。 */
 	bool bSessionDelegatesBound = false;

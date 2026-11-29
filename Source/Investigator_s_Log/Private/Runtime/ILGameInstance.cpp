@@ -24,6 +24,7 @@ void UILGameInstance::ResetRun()
 		PlayerModel.SkillPoints = Settings->InitialSkillPoints;
 	}
 	CurrentCheckpointNodeId = NAME_None;
+	DespawnedActorTags.Reset();
 }
 
 UILGameSessionSubsystem* UILGameInstance::GetSession() const
@@ -56,6 +57,9 @@ bool UILGameInstance::SaveRun()
 	SaveObj->SaveVersion = UILSaveGame::CurrentSaveVersion;
 	SaveObj->PlayerModel = PlayerModel;
 	SaveObj->CurrentCheckpointNodeId = CurrentCheckpointNodeId;
+	// 关卡名与消失集合：跨关卡读档与剧情销毁复现的依据
+	SaveObj->CurrentLevelName = UGameplayStatics::GetCurrentLevelName(this);
+	SaveObj->DespawnedActorTags = DespawnedActorTags.Array();
 	if (const UWorld* World = GetWorld())
 	{
 		if (const AILGameModeBase* GameMode = Cast<AILGameModeBase>(World->GetAuthGameMode()))
@@ -87,6 +91,19 @@ bool UILGameInstance::LoadRun()
 	PendingUsedChoiceIds = SaveObj->UsedChoiceIds;
 	PendingRollSeed = SaveObj->RandomSeed;
 	bHasPendingRunnerState = true;
+
+	// 消失集合恢复：跨关卡复现剧情销毁的依据（旧档无此字段时为空数组，安全降级）
+	DespawnedActorTags = TSet<FName>(SaveObj->DespawnedActorTags);
+
+	// 跨关卡读档：先切到存档时的关卡；检查点对话由新关卡 GameMode 装配后自动恢复
+	const FString CurrentLevel = UGameplayStatics::GetCurrentLevelName(this);
+	if (!SaveObj->CurrentLevelName.IsEmpty() && SaveObj->CurrentLevelName != CurrentLevel)
+	{
+		bPendingCheckpointResume = true;
+		UGameplayStatics::OpenLevel(this, FName(*SaveObj->CurrentLevelName));
+		// HUD 刷新交给新关卡的装配流程与委托链，此处直接返回
+		return true;
+	}
 
 	// 恢复后立即走既有委托链刷新 HUD（HP/SAN/步数）
 	if (UILGameSessionSubsystem* Session = GetSession())

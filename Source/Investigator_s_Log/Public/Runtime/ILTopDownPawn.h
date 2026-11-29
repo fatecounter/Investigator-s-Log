@@ -4,12 +4,13 @@
 #include "GameFramework/Pawn.h"
 #include "ILTopDownPawn.generated.h"
 
+class UBoxComponent;
 class UCameraComponent;
 class UFloatingPawnMovement;
 
 /**
  * 俯视角观察者 Pawn：固定俯视相机 + 平面移动（WASD / 鼠标点选）。
- * 有意不用 Character（无跳跃与重力需求），FloatingPawnMovement 足够且省去胶囊体复杂度；
+ * 有意不用 Character（省去胶囊体复杂度），FloatingPawnMovement 足够；跳跃/坠落由 Tick 两态状态机驱动（贴地吸附↔空中解析抛物线）；
  * 相机以固定偏移挂载（俯视 -60°、抬高 900），避免对 SpringArm 头文件的引擎版本路径依赖。
  */
 UCLASS()
@@ -35,6 +36,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Movement")
 	bool MoveToScreenPosition(const FVector2D& ScreenPosition);
 
+	/**
+	 * 跳跃：仅贴地状态可触发；空中重复调用无效。
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Movement")
+	void Jump();
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
@@ -46,6 +53,23 @@ protected:
 	/** 平面移动组件（无重力）。 */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Movement")
 	TObjectPtr<UFloatingPawnMovement> MovementComponent;
+
+	/** 是否在空中（跳跃后落地前）。 */
+	bool bIsAirborne = false;
+
+	/** 滞空累计时间（秒）；解析抛物线的自变量 t。 */
+	float AirborneTime = 0.f;
+
+	/** 起跳初速（cm/s）——解析抛物线 z(t)=v0*t-0.5*g*t^2 的 v0。 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Movement", meta = (ClampMin = "100"))
+	float JumpVelocity = 750.f;
+
+	/** 重力倍率（世界重力 980 cm/s² 的倍数）。 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Movement", meta = (ClampMin = "0.1"))
+	float GravityScale = 1.6f;
+
+	/** 当前空中抛物线的初速（cm/s）：跳跃=JumpVelocity；走出边缘坠落=0。 */
+	float AirborneVerticalVelocity = 0.f;
 
 private:
 	/** 点选移动目标点（Z 恒为 0 平面上的交点）。 */

@@ -40,4 +40,12 @@ public:
 	/** 已使用的一次性选项集合（防止读档后重复刷检定拿技能点）。 */
 	UPROPERTY(BlueprintReadOnly, Category = "Save")
 	TSet<FName> UsedChoiceIds;
+
+	/** 存档时所在关卡名（读档先切到该关卡再恢复检查点，避免关卡 1 检查点在关卡 2 读档错位）。 */
+	UPROPERTY(BlueprintReadOnly, Category = "Save")
+	FString CurrentLevelName;
+
+	/** 存档时已被剧情销毁的 Actor Tag 快照（读档后逐 Tag 销毁复现）。 */
+	UPROPERTY(BlueprintReadOnly, Category = "Save")
+	TArray<FName> DespawnedActorTags;
 };
