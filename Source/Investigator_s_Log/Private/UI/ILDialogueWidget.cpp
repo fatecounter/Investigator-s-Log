@@ -45,9 +45,9 @@ void UILDialogueWidget::ShowNode(const FILDialogueNode& Node, UILDialogueRunner*
 		DialogueText->SetText(Node.Text);
 		DialogueText->SetColorAndOpacity(FSlateColor(bIsNarration ? NarrationTextColor : FLinearColor::White));
 
-		// 斜体：运行期从当前字体复制后改 Italic，避免依赖 WBP 里另配字体
+		// 斜体：FSlateFontInfo 无 Italic 开关，改 TypefaceFontName 切字型（字体资产无该字型时自动回落常规）
 		FSlateFontInfo Font = DialogueText->GetFont();
-		Font.Italic = bIsNarration && bNarrationItalic;
+		Font.TypefaceFontName = (bIsNarration && bNarrationItalic) ? FName(TEXT("Italic")) : FName(TEXT("Regular"));
 		DialogueText->SetFont(Font);
 	}
 	// 立绘键为空则隐藏占位；PortraitId → 贴图的映射由 WBP 蓝图按命名约定增强
