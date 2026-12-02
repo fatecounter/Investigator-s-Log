@@ -42,13 +42,6 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Movement")
 	void Jump();
 
-	/**
-	 * 当前水平速度占最大速度的比率，供动画蓝图做 Idle↔Walk 姿态混合。
-	 * @return 0~1 的归一化速度；移动组件缺失或最大速度为 0 时返回 0
-	 */
-	UFUNCTION(BlueprintPure, Category = "Movement")
-	float GetSpeedRatio() const;
-
 protected:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
@@ -61,12 +54,10 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Movement")
 	TObjectPtr<UFloatingPawnMovement> MovementComponent;
 
-	/** 是否在空中（跳跃后落地前）；暴露给蓝图用于空中姿态动画分支。 */
-	UPROPERTY(BlueprintReadOnly, Category = "Movement")
+	/** 是否在空中（跳跃后落地前）。 */
 	bool bIsAirborne = false;
 
 	/** 滞空累计时间（秒）；解析抛物线的自变量 t。 */
-	UPROPERTY(BlueprintReadOnly, Category = "Movement")
 	float AirborneTime = 0.f;
 
 	/** 起跳初速（cm/s）——解析抛物线 z(t)=v0*t-0.5*g*t^2 的 v0。 */

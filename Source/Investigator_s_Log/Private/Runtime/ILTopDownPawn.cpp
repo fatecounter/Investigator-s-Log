@@ -87,31 +87,11 @@ void AILTopDownPawn::Tick(float DeltaSeconds)
 
 void AILTopDownPawn::Move(FVector2D Axis)
 {
-	if (Camera == nullptr)
-	{
-		return;
-	}
-
-	// 取相机自身的前/右向量并压平到水平面：屏幕方向即移动方向。
-	// 这样相机相对 Pawn 旋转任意角度（含 180° 反向、侧向、斜角）时 WASD 始终与画面一致。
-	// 不用 FRotator 抽 Yaw：相机 Pitch 较大时欧拉角分解会退化/翻转，向量投影更稳。
-	FVector Forward = Camera->GetForwardVector();
-	Forward.Z = 0.f;
-	FVector Right = Camera->GetRightVector();
-	Right.Z = 0.f;
-
-	// 相机接近垂直俯视（Pitch 越接近 -90）时水平投影趋近零，回退到 Pawn 自身朝向
-	if (!Forward.Normalize())
-	{
-		Forward = GetActorRotation().RotateVector(FVector::ForwardVector);
-	}
-	if (!Right.Normalize())
-	{
-		Right = GetActorRotation().RotateVector(FVector::RightVector);
-	}
-
-	AddMovementInput(Forward, Axis.Y);
-	AddMovementInput(Right, Axis.X);
+	// 以 Pawn 自身偏航为基准取前/右方向（投影到水平面）：W 恒为屏幕上方，
+	// 不受 Player Start 出生朝向影响（相机固定挂载于 Pawn，屏幕上方=自身前向的水平投影）
+	const FRotator YawOnlyRotation(0.f, GetActorRotation().Yaw, 0.f);
+	AddMovementInput(YawOnlyRotation.RotateVector(FVector::ForwardVector), Axis.Y);
+	AddMovementInput(YawOnlyRotation.RotateVector(FVector::RightVector), Axis.X);
 }
 
 void AILTopDownPawn::Jump()
@@ -155,14 +135,4 @@ bool AILTopDownPawn::MoveToScreenPosition(const FVector2D& ScreenPosition)
 	MoveTargetLocation = WorldOrigin + WorldDirection * IntersectionT;
 	bHasMoveTarget = true;
 	return true;
-}
-
-float AILTopDownPawn::GetSpeedRatio() const
-{
-	if (MovementComponent == nullptr || MovementComponent->MaxSpeed <= KINDA_SMALL_NUMBER)
-	{
-		return 0.f;
-	}
-	// 只取水平分量：跳跃的垂直速度不应驱动走路动画
-	return FMath::Clamp(MovementComponent->Velocity.Size2D() / MovementComponent->MaxSpeed, 0.f, 1.f);
 }
