@@ -653,31 +653,35 @@
     "Name": "Tavern_Brave",
     "SpeakerId": "Doris",
     "Text": "（叹气）每个都这么说。",
-    "NextNodeId": "Tavern_Hub",
+    "SetFlag": "RuthArrived",
+    "NextNodeId": "",
     "SceneId": "S1-1"
   },
   {
     "Name": "Tavern_Per_OK",
     "SpeakerId": "Doris",
     "Text": "（压低声音，暗示道）去海边的老教堂看看。（说完便不再接话）",
-    "NextNodeId": "Tavern_Hub",
+    "SetFlag": "RuthArrived",
+    "NextNodeId": "",
     "SceneId": "S1-1"
   },
   {
     "Name": "Tavern_Per_No",
     "SpeakerId": "Doris",
     "Text": "闭口不谈，转身招呼别的客人。",
-    "NextNodeId": "Tavern_Hub",
+    "SetFlag": "RuthArrived",
+    "NextNodeId": "",
     "SceneId": "S1-1"
   },
   {
     "Name": "Tavern_News",
     "SpeakerId": "Narrator",
     "Text": "三年前的《灰港日报》——「离奇连环失踪终告破：警方认定为集体溺水」。报纸边缘已经脆黄，配图上打捞队站在雾蒙蒙的礁石上。",
+    "SetFlag": "RuthArrived",
     "GrantClues": [
       "CL-10"
     ],
-    "NextNodeId": "Tavern_Hub",
+    "NextNodeId": "",
     "SceneId": "S1-1"
   },
   {
@@ -773,7 +777,7 @@
     "SpeakerId": "Narrator",
     "Text": "可疑酒客的事告一段落。（支线「可疑的酒客」完成）",
     "GrantSkillPoints": 1,
-    "NextNodeId": "Tavern_Hub",
+    "NextNodeId": "",
     "SceneId": "S1-1"
   },
   {
@@ -1610,6 +1614,20 @@
     "SpeakerId": "Narrator",
     "Text": "码头上能打听的都打听到了。海雾酒馆的招牌在雾中闪着微光——内森失踪前最后一晚，就在那里。",
     "NextNodeId": "",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_Doris_Entry",
+    "SpeakerId": "Doris",
+    "Text": "（擦杯子的手停下，抬眼打量你）生面孔。喝点什么，还是来问事的？",
+    "NextNodeId": "Tavern_Entry_Say",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Tavern_Q13_Entry",
+    "SpeakerId": "Narrator",
+    "Text": "墙角那个壮汉一直没抬头，一只手始终压在桌下。你在对面站定。",
+    "NextNodeId": "Tavern_Q13_Watch",
     "SceneId": "S1-1"
   }
 ]
