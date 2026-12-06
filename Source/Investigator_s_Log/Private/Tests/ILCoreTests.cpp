@@ -140,15 +140,15 @@ bool FILCoreCombatTest::RunTest(const FString& Parameters)
 	FILCombatResult ResultA, ResultB;
 	{
 		FRandomStream StreamA(12345);
-		FILCombatantDef PlayerA = UILCombatSystem::MakeCombatantFromModel(Model, PlayerName);
+		TArray<FILCombatantDef> AlliesA = { UILCombatSystem::MakeCombatantFromModel(Model, PlayerName) };
 		TArray<FILCombatantDef> EnemiesA = { UILCombatSystem::MakeEnemy(Thug) };
-		UILCombatSystem::RunFullCombat(PlayerA, EnemiesA, StreamA, ResultA);
+		UILCombatSystem::RunFullCombat(AlliesA, EnemiesA, StreamA, ResultA);
 	}
 	{
 		FRandomStream StreamB(12345);
-		FILCombatantDef PlayerB = UILCombatSystem::MakeCombatantFromModel(Model, PlayerName);
+		TArray<FILCombatantDef> AlliesB = { UILCombatSystem::MakeCombatantFromModel(Model, PlayerName) };
 		TArray<FILCombatantDef> EnemiesB = { UILCombatSystem::MakeEnemy(Thug) };
-		UILCombatSystem::RunFullCombat(PlayerB, EnemiesB, StreamB, ResultB);
+		UILCombatSystem::RunFullCombat(AlliesB, EnemiesB, StreamB, ResultB);
 	}
 	TestEqual(TEXT("同种子两场战斗日志条数一致"), ResultA.Log.Num(), ResultB.Log.Num());
 	TestEqual(TEXT("同种子两场战斗胜负一致"),
@@ -179,9 +179,9 @@ bool FILCoreCombatTest::RunTest(const FString& Parameters)
 	FILCombatResult FragileResult;
 	{
 		FRandomStream Stream(777);
-		FILCombatantDef FragilePlayer = UILCombatSystem::MakeCombatantFromModel(FragileModel, PlayerName);
+		TArray<FILCombatantDef> Allies = { UILCombatSystem::MakeCombatantFromModel(FragileModel, PlayerName) };
 		TArray<FILCombatantDef> Cultists = { UILCombatSystem::MakeEnemy(CultThug), UILCombatSystem::MakeEnemy(CultThug) };
-		UILCombatSystem::RunFullCombat(FragilePlayer, Cultists, Stream, FragileResult);
+		UILCombatSystem::RunFullCombat(Allies, Cultists, Stream, FragileResult);
 	}
 	TestFalse(TEXT("HP=1 对双打手应判负"), FragileResult.bPlayerVictory);
 	TestTrue(TEXT("末条日志应为 CombatEnd"),

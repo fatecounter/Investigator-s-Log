@@ -96,6 +96,23 @@ public:
 	void ApplyHPDelta(int32 Delta);
 
 	/**
+	 * 施加队友 HP 变化（队友归零不进入昏迷流程，是否离队由剧情标记决定）。
+	 * @param MemberId 队友标识
+	 * @param Delta 变化量，可为负
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Session")
+	void ApplyPartyHPDelta(FName MemberId, int32 Delta);
+
+	/**
+	 * 让指定队友加入队伍（幂等：已在队伍中则忽略）。
+	 * 新成员按策划案默认值满血满 SAN 入场；已离队/已背叛的成员不会被重新招募。
+	 * @param MemberId 队友标识（Margaret / Elias / Ruth）
+	 * @return 本次确实加入返回 true；已存在、已离队或未知 ID 返回 false
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Session")
+	bool AddPartyMember(FName MemberId);
+
+	/**
 	 * 施加 SAN 变化（归零仅钳制，癫狂表现由剧情层决定）。
 	 * @param Delta 变化量，可为负
 	 */

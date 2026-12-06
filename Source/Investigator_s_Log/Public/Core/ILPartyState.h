@@ -17,6 +17,30 @@ struct FILPartyMemberState
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Party")
 	FName MemberId;
 
+	/** 战斗日志与 UI 显示名（如「玛格丽特·黑尔」）；为空时退回 MemberId。 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Party")
+	FText DisplayName;
+
+	/** 敏捷：决定战斗先攻顺序。 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Party")
+	int32 DEX = 10;
+
+	/** 格斗技能值（d100 ≤ 本值即命中）。 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Party")
+	int32 CombatSkill = 30;
+
+	/** 闪避值（构造战斗单位时按 COC 规则截断到 90）。 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Party")
+	int32 Evade = 30;
+
+	/** 武器伤害骰下限（含）。 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Party")
+	int32 DamageMin = 1;
+
+	/** 武器伤害骰上限（含）。 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Party")
+	int32 DamageMax = 3;
+
 	/** 当前 HP。 */
 	UPROPERTY(BlueprintReadWrite, Category = "Party")
 	int32 CurrentHP = 10;

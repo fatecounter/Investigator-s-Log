@@ -155,6 +155,9 @@ private:
 	/** 战斗失败（HP 归零）后进入的节点（昏迷演出）。 */
 	FName PendingDefeatNodeId;
 
+	/** 本场战斗参战队友的 MemberId 顺序（与 AllyNetHpDeltas[1..] 一一对位回写）。 */
+	TArray<FName> PendingAllyMemberIds;
+
 	/** 对话检定独立随机流（与会话掷骰隔离，便于单独复现）。 */
 	FRandomStream RollStream;
 };

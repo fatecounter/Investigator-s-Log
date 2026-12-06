@@ -1,6 +1,7 @@
 #include "Subsystems/ILGameSessionSubsystem.h"
 
 #include "Data/ILGameSettings.h"
+#include "Kismet/GameplayStatics.h"
 #include "Runtime/ILGameInstance.h"
 
 void UILGameSessionSubsystem::Initialize(FSubsystemCollectionBase& Collection)
@@ -51,6 +52,81 @@ void UILGameSessionSubsystem::ApplyHPDelta(int32 Delta)
 		Model.Time.ApplyFaint(WastedHours);
 	}
 	BroadcastStats();
+}
+
+void UILGameSessionSubsystem::ApplyPartyHPDelta(FName MemberId, int32 Delta)
+{
+	FILPlayerModel& Model = GetModelMutable();
+	if (FILPartyMemberState* Member = Model.FindPartyMember(MemberId))
+	{
+		// 队友 HP 归零不触发昏迷记账，是否离队由剧情标记（bIsGone）决定
+		Member->ApplyHP(Delta);
+	}
+	BroadcastStats();
+}
+
+bool UILGameSessionSubsystem::AddPartyMember(FName MemberId)
+{
+	FILPlayerModel& Model = GetModelMutable();
+
+	// 幂等：已在队伍中直接返回，不重置队友当前 HP/SAN
+	if (Model.FindPartyMember(MemberId) != nullptr)
+	{
+		return false;
+	}
+
+	// 依据策划案角色定位推导的初始配置（策划案只给技能倾向，战斗数值按 COC 口径折算，可按需调整）
+	FILPartyMemberState Member;
+	Member.MemberId = MemberId;
+	if (MemberId == FName(TEXT("Margaret")))
+	{
+		// 战地退伍老兵：格斗最强、体格结实；一战目睹深潜者，SAN 上限偏低（易崩溃）
+		Member.DisplayName = NSLOCTEXT("IL", "PartyMargaret", "玛格丽特·黑尔");
+		Member.DEX = 55;
+		Member.CombatSkill = 60;
+		Member.MaxHP = 13;
+		Member.DamageMin = 1;
+		Member.DamageMax = 4;
+		Member.MaxSAN = 25;
+	}
+	else if (MemberId == FName(TEXT("Elias")))
+	{
+		// 神秘学教授：战斗能力弱；知道太多导致 SAN 已有损
+		Member.DisplayName = NSLOCTEXT("IL", "PartyElias", "伊莱亚斯·沃德");
+		Member.DEX = 45;
+		Member.CombatSkill = 25;
+		Member.MaxHP = 10;
+		Member.DamageMin = 1;
+		Member.DamageMax = 3;
+		Member.MaxSAN = 35;
+	}
+	else if (MemberId == FName(TEXT("Ruth")))
+	{
+		// 小报记者：身手灵活但战斗一般
+		Member.DisplayName = NSLOCTEXT("IL", "PartyRuth", "露丝·阿彻");
+		Member.DEX = 60;
+		Member.CombatSkill = 35;
+		Member.MaxHP = 11;
+		Member.DamageMin = 1;
+		Member.DamageMax = 4;
+		Member.MaxSAN = 30;
+	}
+	else
+	{
+		// 未知 ID 不允许静默创建空队友，避免数据表配错时出现无名单位
+		UE_LOG(LogTemp, Warning, TEXT("[IL队伍] 未知队友 ID: %s，忽略入队"), *MemberId.ToString());
+		return false;
+	}
+
+	// COC 规则：闪避 = DEX×3，上限 90（三人 DEX×3 均触顶）
+	Member.Evade = FMath::Min(Member.DEX * 3, 90);
+	// 满血满 SAN 入场；bIsBroken/bIsBetrayed/bSecretRevealed/bIsGone 保持默认 false
+	Member.CurrentHP = Member.MaxHP;
+	Member.CurrentSAN = Member.MaxSAN;
+
+	Model.Party.Add(MoveTemp(Member));
+	BroadcastStats();
+	return true;
 }
 
 void UILGameSessionSubsystem::ApplySANDelta(int32 Delta)
@@ -135,9 +211,14 @@ void UILGameSessionSubsystem::RequestDespawnByTag(FName ActorTag)
 		return;
 	}
 	// 记账先于广播：保证蓝图直调入口时存档集合也不漏（跨关卡读档复现销毁的依据）
+	// 记账时带关卡前缀，使消失记录只作用于当前关卡，避免误杀其它关卡的同名 NPC
 	if (UILGameInstance* ILGameInst = Cast<UILGameInstance>(GetGameInstance()))
 	{
-		ILGameInst->AddDespawnedActorTag(ActorTag);
+		if (const UWorld* World = GetWorld())
+		{
+			const FString LevelName = UGameplayStatics::GetCurrentLevelName(World, /*bRemovePrefixString=*/true);
+			ILGameInst->AddDespawnedActorTagForLevel(FName(*LevelName), ActorTag);
+		}
 	}
 	OnDespawnRequested.Broadcast(ActorTag);
 }

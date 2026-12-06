@@ -53,10 +53,14 @@ void AILGameModeBase::BeginPlay()
 		}
 	}
 
-	// 剧情消失复现：按 GameInstance 记录的已消失集合销毁对应 NPC（读档/切关后防止复活穿帮）
+	// 剧情消失复现：只重放「本关卡」的记录，避免跨关卡把同名 Tag 的 NPC 一并销毁
 	if (ILGameInst != nullptr)
 	{
-		for (const FName Tag : ILGameInst->GetDespawnedActorTags())
+		const FString LevelName = UGameplayStatics::GetCurrentLevelName(this, /*bRemovePrefixString=*/true);
+		TSet<FName> TagsForThisLevel;
+		ILGameInst->GetDespawnedActorTagsForLevel(FName(*LevelName), TagsForThisLevel);
+
+		for (const FName Tag : TagsForThisLevel)
 		{
 			TArray<AActor*> Targets;
 			UGameplayStatics::GetAllActorsWithTag(this, Tag, Targets);
@@ -73,10 +77,30 @@ void AILGameModeBase::BeginPlay()
 
 void AILGameModeBase::StartDialogue(FName StartNodeId)
 {
-	if (DialogueRunner != nullptr)
+	if (DialogueRunner == nullptr)
 	{
-		DialogueRunner->StartAt(StartNodeId);
+		return;
 	}
+
+	// 入口重定向：按剧情标记改走另一个节点，实现「首次看开场、之后直接进选项」，
+	// 避免为此在每个 NPC 蓝图里连 HasFlag + Select 条件分支
+	FName ResolvedNodeId = StartNodeId;
+	if (Session != nullptr)
+	{
+		for (const FILDialogueRedirect& Redirect : DialogueRedirects)
+		{
+			if (Redirect.FromNodeId == StartNodeId
+				&& !Redirect.ToNodeId.IsNone()
+				&& !Redirect.RequiredFlag.IsNone()
+				&& Session->HasFlag(Redirect.RequiredFlag))
+			{
+				ResolvedNodeId = Redirect.ToNodeId;
+				break;
+			}
+		}
+	}
+
+	DialogueRunner->StartAt(ResolvedNodeId);
 }
 
 bool AILGameModeBase::ResumeFromCheckpoint()

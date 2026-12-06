@@ -86,6 +86,14 @@ bool UILDialogueRunner::IsChoiceEnabled(const FILDialogueChoice& Choice) const
 	{
 		return false;
 	}
+	// 多线索前置：任一缺失即置灰（用于「多个搜查点全部完成后才解锁」的门控）
+	for (const FName& ClueId : Choice.RequiredClueIds)
+	{
+		if (!ClueId.IsNone() && !Model.Investigation.HasClue(ClueId))
+		{
+			return false;
+		}
+	}
 	// 前置剧情标记不满足 → 置灰
 	if (!Choice.RequiredFlag.IsNone() && !Model.Flags.Contains(Choice.RequiredFlag))
 	{
@@ -161,8 +169,57 @@ void UILDialogueRunner::SelectChoice(int32 ChoiceIndex)
 				EnterNode(Choice.DefeatNodeId.IsNone() ? Choice.FailureNodeId : Choice.DefeatNodeId);
 				return;
 			}
-			FILCombatantDef PlayerDef = UILCombatSystem::MakeCombatantFromModel(
-				Session->GetModel(), NSLOCTEXT("IL", "PlayerCombatant", "调查员"));
+			// 我方阵容：索引 0 固定为主角；队友按遭遇配置上阵
+			TArray<FILCombatantDef> Allies;
+			Allies.Add(UILCombatSystem::MakeCombatantFromModel(
+				Session->GetModel(), NSLOCTEXT("IL", "PlayerCombatant", "调查员")));
+			PendingAllyMemberIds.Reset();
+
+			// 只有未离队、未背叛且未倒地的队友才可能上阵
+			auto TryAddAlly = [this, &Allies](const FILPartyMemberState& Member)
+			{
+				if (Member.bIsGone || Member.bIsBetrayed || Member.CurrentHP <= 0)
+				{
+					return;
+				}
+				Allies.Add(UILCombatSystem::MakeAllyFromPartyMember(Member));
+				PendingAllyMemberIds.Add(Member.MemberId);
+			};
+
+			if (EncRow->ParticipantMemberIds.Num() > 0)
+			{
+				// 显式名单：按表里顺序上阵；查不到或不可参战的跳过，不阻断战斗
+				for (const FName& MemberId : EncRow->ParticipantMemberIds)
+				{
+					const FILPartyMemberState* Found = nullptr;
+					for (const FILPartyMemberState& Member : Session->GetModel().Party)
+					{
+						if (Member.MemberId == MemberId)
+						{
+							Found = &Member;
+							break;
+						}
+					}
+					if (Found == nullptr)
+					{
+						UE_LOG(LogTemp, Warning,
+							TEXT("[IL战斗] 遭遇 %s 配置的参战队友 %s 不在队伍中，已跳过"),
+							*Choice.CombatEncounterId.ToString(), *MemberId.ToString());
+						continue;
+					}
+					TryAddAlly(*Found);
+				}
+			}
+			else if (EncRow->bIncludeAllPartyMembers)
+			{
+				// 全员上阵：沿用遍历队伍的行为
+				for (const FILPartyMemberState& Member : Session->GetModel().Party)
+				{
+					TryAddAlly(Member);
+				}
+			}
+			// 两者都未配置 = 主角单人战斗（默认行为，符合「不是每场都有队友」）
+
 			TArray<FILCombatantDef> Enemies;
 			Enemies.Reserve(EncRow->Enemies.Num());
 			for (const FILCombatantDef& Template : EncRow->Enemies)
@@ -171,7 +228,7 @@ void UILDialogueRunner::SelectChoice(int32 ChoiceIndex)
 			}
 			const UILGameSettings* Settings = GetDefault<UILGameSettings>();
 			UILCombatSystem::RunFullCombat(
-				PlayerDef, Enemies, Session->GetRollStream(), PendingCombatResult,
+				Allies, Enemies, Session->GetRollStream(), PendingCombatResult,
 				Settings ? Settings->CriticalSuccessMax : 5,
 				Settings ? Settings->CriticalFailureMin : 96);
 			PendingVictoryNodeId = Choice.VictoryNodeId;
@@ -255,6 +312,12 @@ void UILDialogueRunner::EnterNode(FName NodeId)
 	{
 		Session->SetFlag(Node->SetFlag);
 	}
+
+	// 队友入队：与 SetFlag 同属「进入即触发」的剧情副作用
+	if (!Node->RecruitPartyMemberId.IsNone())
+	{
+		Session->AddPartyMember(Node->RecruitPartyMemberId);
+	}
 	if (Node->GrantSkillPoints != 0)
 	{
 		Session->AddSkillPoints(Node->GrantSkillPoints);
@@ -299,9 +362,27 @@ void UILDialogueRunner::ResolveCombat()
 	}
 	bCombatPending = false;
 
-	// 一次性回写战斗净伤害：归零由 ApplyHPDelta 内部自动触发昏迷隐藏记账
-	if (PendingCombatResult.PlayerNetHpDelta != 0)
+	// 一次性回写战斗净伤害：主角归零由 ApplyHPDelta 内部自动触发昏迷隐藏记账；
+	// 队友按 PendingAllyMemberIds 的顺序逐一对位回写（AllyNetHpDeltas[0] 恒为主角）
+	if (PendingCombatResult.AllyNetHpDeltas.Num() > 0)
 	{
+		const int32 LeaderDelta = PendingCombatResult.AllyNetHpDeltas[0];
+		if (LeaderDelta != 0)
+		{
+			Session->ApplyHPDelta(LeaderDelta);
+		}
+		for (int32 Index = 1; Index < PendingCombatResult.AllyNetHpDeltas.Num(); ++Index)
+		{
+			if (!PendingAllyMemberIds.IsValidIndex(Index - 1))
+			{
+				break;
+			}
+			Session->ApplyPartyHPDelta(PendingAllyMemberIds[Index - 1], PendingCombatResult.AllyNetHpDeltas[Index]);
+		}
+	}
+	else if (PendingCombatResult.PlayerNetHpDelta != 0)
+	{
+		// 兼容：仅有单值净变化的历史数据仍按主角回写
 		Session->ApplyHPDelta(PendingCombatResult.PlayerNetHpDelta);
 	}
 	const FName NextNode = PendingCombatResult.bPlayerVictory ? PendingVictoryNodeId : PendingDefeatNodeId;
@@ -310,6 +391,7 @@ void UILDialogueRunner::ResolveCombat()
 	PendingCombatResult = FILCombatResult();
 	PendingVictoryNodeId = NAME_None;
 	PendingDefeatNodeId = NAME_None;
+	PendingAllyMemberIds.Reset();
 
 	// 先广播收战斗面板（PC 隐藏 UI/切输入上下文），再进节点弹对话——顺序保证面板不叠
 	Session->OnCombatFinished.Broadcast();

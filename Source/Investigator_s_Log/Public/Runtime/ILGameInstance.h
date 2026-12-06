@@ -86,6 +86,22 @@ public:
 	/** 取已消失 Actor Tag 集合（GameMode 装配时按集合复现销毁）。 */
 	const TSet<FName>& GetDespawnedActorTags() const { return DespawnedActorTags; }
 
+	/**
+	 * 记录某关卡内的剧情消失 Actor。
+	 * Tag 以「关卡名::原始Tag」形式存入集合，使消失记录按关卡隔离，避免跨关卡误杀同名 NPC。
+	 * @param LevelName 发生消失的关卡名（不带 PIE 前缀）
+	 * @param Tag       关卡内要消失的 Actor Tag（原始值，不含前缀）
+	 */
+	void AddDespawnedActorTagForLevel(FName LevelName, FName Tag);
+
+	/**
+	 * 取某关卡已消失的 Actor Tag 列表（已剥离关卡前缀）。
+	 * 旧存档中不带前缀的记录会被忽略，等同于「该 NPC 未消失」，不会被误杀。
+	 * @param LevelName 要查询的关卡名（不带 PIE 前缀）
+	 * @param OutTags   输出集合（会先 Reset）
+	 */
+	void GetDespawnedActorTagsForLevel(FName LevelName, TSet<FName>& OutTags) const;
+
 	/** 取走并清除「跨关卡读档待恢复检查点」标记（GameMode 装配 Runner 后消费）。 */
 	bool ConsumePendingCheckpointResume()
 	{

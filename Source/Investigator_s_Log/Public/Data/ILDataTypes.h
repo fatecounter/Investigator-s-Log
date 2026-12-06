@@ -51,9 +51,17 @@ struct FILDialogueChoice
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Choice")
 	FName RequiredClueId;
 
+	/** 前置线索列表：必须全部持有该选项才可选；与单值 RequiredClueId 同时生效（两者都要满足）。 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Choice")
+	TArray<FName> RequiredClueIds;
+
 	/** 前置剧情标记位。None 表示无条件。 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Choice")
 	FName RequiredFlag;
+
+	/** 选项不可选时追加显示的提示文案（如「（还缺一些线索）」）；为空则不显示任何提示。 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Choice")
+	FText DisabledHint;
 
 	/** 该选项消耗的步数类型，用于归类与 HUD 提示。 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Choice")
@@ -129,6 +137,10 @@ struct FILDialogueNode : public FTableRowBase
 	/** 进入节点时设置的剧情标记位。 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dialogue")
 	FName SetFlag;
+
+	/** 进入本节点时让指定队友入队（None=无操作）；语义与 GrantClues 一致=进入即触发。 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dialogue")
+	FName RecruitPartyMemberId;
 
 	/** 进入节点时授予的技能点（发现真相/支线奖励）。 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dialogue")
@@ -283,6 +295,14 @@ struct FILCombatEncounterRow : public FTableRowBase
 	/** 敌方阵容。 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
 	TArray<FILCombatantDef> Enemies;
+
+	/** 本场战斗参战的队友 ID（按顺序上阵）；为空时看 bIncludeAllPartyMembers。 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
+	TArray<FName> ParticipantMemberIds;
+
+	/** ParticipantMemberIds 为空时是否让全部可用队友参战（false = 只有主角单人战斗）。 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
+	bool bIncludeAllPartyMembers = false;
 };
 
 /**

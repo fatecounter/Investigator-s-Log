@@ -26,8 +26,37 @@ enum class EILCombatLogType : uint8
 };
 
 /**
- * 战斗单位定义（玩家与敌人共用）。
- * 玩家侧由 UILCombatSystem::MakeCombatantFromModel 从玩家模型构造；
+ * 战斗阵营。
+ * 用于目标选择、胜负判定，以及 UI 的分区表现（日志分栏、飘字左右半区、卡片抖动方向）。
+ * 引入本字段前代码靠「ActingUnitIndex == 0 即玩家」的隐式约定，加入队友后该约定失效。
+ */
+UENUM(BlueprintType)
+enum class EILCombatSide : uint8
+{
+	/** 我方：主角与参战队友。 */
+	Ally	UMETA(DisplayName = "我方"),
+	/** 敌方。 */
+	Enemy	UMETA(DisplayName = "敌方")
+};
+
+/**
+ * 行动方的目标选择策略。
+ * 友方队友与敌人的模板都可配置，避免出现「敌人永远只打主角」的死板表现。
+ */
+UENUM(BlueprintType)
+enum class EILTargetPriority : uint8
+{
+	/** 优先残血（HP 百分比最低）。 */
+	LowestHPRatio	UMETA(DisplayName = "优先残血"),
+	/** 优先威胁队长（当前实现暂等价于优先残血，留作后续扩展）。 */
+	NearestToPlayer	UMETA(DisplayName = "优先威胁队长"),
+	/** 从存活目标中随机选择。 */
+	Random			UMETA(DisplayName = "随机")
+};
+
+/**
+ * 战斗单位定义（玩家、队友与敌人共用）。
+ * 玩家与队友由 UILCombatSystem::MakeCombatantFromModel 从角色模型构造；
  * 敌人侧来自遭遇数据表模板，MakeEnemy 负责满血化与闪避上限截断。
  */
 USTRUCT(BlueprintType)
@@ -35,7 +64,15 @@ struct FILCombatantDef
 {
 	GENERATED_BODY()
 
-	/** 单位标识（玩家固定 "Player"，敌人按 "Thug_1" 类风格命名，仅日志与调试用）。 */
+	/** 阵营：决定目标选择与胜负判定（我方 0=主角，其余为队友）。 */
+	UPROPERTY(BlueprintReadWrite, Category = "Combatant")
+	EILCombatSide Side = EILCombatSide::Enemy;
+
+	/** 目标选择策略：存活期间由 AI 行动时使用（敌人默认随机，队友由构造方设为优先残血）。 */
+	UPROPERTY(BlueprintReadWrite, Category = "Combatant")
+	EILTargetPriority TargetPriority = EILTargetPriority::Random;
+
+	/** 单位标识（主角固定 "Player"，队友/敌人按 "Margaret" 类风格命名，仅日志与调试用）。 */
 	UPROPERTY(BlueprintReadWrite, Category = "Combatant")
 	FName UnitId;
 
@@ -47,11 +84,11 @@ struct FILCombatantDef
 	UPROPERTY(BlueprintReadWrite, Category = "Combatant")
 	int32 MaxHP = 10;
 
-	/** 当前生命值；归零即失去战斗能力（玩家侧等价战败昏迷）。 */
+	/** 当前生命值；归零即失去战斗能力（主角侧等价战败昏迷）。 */
 	UPROPERTY(BlueprintReadWrite, Category = "Combatant")
 	int32 CurrentHP = 10;
 
-	/** 敏捷：决定先攻顺序（高者先动，同值玩家先）。 */
+	/** 敏捷：决定先攻顺序（高者先动，同值我方先）。 */
 	UPROPERTY(BlueprintReadWrite, Category = "Combatant")
 	int32 DEX = 10;
 
@@ -74,7 +111,7 @@ struct FILCombatantDef
 
 /**
  * 战斗日志单条快照。
- * 每条附带双方 HP 快照，UI 回放时无需自行追踪伤害流水；
+ * 每条附带双方阵营的 HP 快照，UI 回放时无需自行追踪伤害流水；
  * HP 快照由整场结算器（RunFullCombat）统一写入，单步接口不负责。
  */
 USTRUCT(BlueprintType)
@@ -90,7 +127,7 @@ struct FILCombatLogEntry
 	UPROPERTY(BlueprintReadOnly, Category = "CombatLog")
 	FText Message;
 
-	/** 该时点玩家 HP 快照。 */
+	/** 该时点我方存活 HP 之和（含主角与队友；我方总血条分母由首条快照提供）。 */
 	UPROPERTY(BlueprintReadOnly, Category = "CombatLog")
 	int32 PlayerHPAfter = 0;
 
@@ -98,7 +135,23 @@ struct FILCombatLogEntry
 	UPROPERTY(BlueprintReadOnly, Category = "CombatLog")
 	int32 EnemyHPAfter = 0;
 
-	/** 行动方索引：0=玩家，1..N=对应敌人；回合头/终局等全局条目为 -1。 */
+	/** 该时点各敌人 HP 快照（按敌人索引顺序，含已倒下者为 0；为空表示旧数据或未填充）。 */
+	UPROPERTY(BlueprintReadOnly, Category = "CombatLog")
+	TArray<int32> EnemyHPs;
+
+	/** 该时点各友方 HP 快照（按 Allies 入参顺序，0=主角；为空表示未填充）。 */
+	UPROPERTY(BlueprintReadOnly, Category = "CombatLog")
+	TArray<int32> AllyHPs;
+
+	/** 行动方阵营；UI 判断阵营一律用本字段，不要再用 ActingUnitIndex==0。 */
+	UPROPERTY(BlueprintReadOnly, Category = "CombatLog")
+	EILCombatSide ActingSide = EILCombatSide::Enemy;
+
+	/** 行动方在本阵营内的索引（我方 0=主角，1..=队友；敌方 0..=第 N 个敌人）。 */
+	UPROPERTY(BlueprintReadOnly, Category = "CombatLog")
+	int32 ActingIndexInSide = 0;
+
+	/** 兼容字段：0=主角，1..N=敌人，-1=全局；新逻辑请改用 ActingSide + ActingIndexInSide。 */
 	UPROPERTY(BlueprintReadOnly, Category = "CombatLog")
 	int32 ActingUnitIndex = -1;
 };
@@ -106,7 +159,7 @@ struct FILCombatLogEntry
 /**
  * 整场自动结算结果。
  * Log 首条固定为携带初始 HP 快照的回合头，末条固定为 CombatEnd；
- * PlayerNetHpDelta 供上层一次性回写玩家 HP（归零由既有昏迷链处理）。
+ * AllyNetHpDeltas 供上层一次性回写各角色 HP（主角归零由既有昏迷链处理）。
  */
 USTRUCT(BlueprintType)
 struct FILCombatResult
@@ -117,11 +170,15 @@ struct FILCombatResult
 	UPROPERTY(BlueprintReadOnly, Category = "Combat")
 	TArray<FILCombatLogEntry> Log;
 
-	/** 玩家是否获胜（敌全灭为胜；玩家 HP 归零或触发回合上限为负）。 */
+	/** 我方是否获胜（敌全灭为胜；我方全灭或触发回合上限为负）。 */
 	UPROPERTY(BlueprintReadOnly, Category = "Combat")
 	bool bPlayerVictory = false;
 
-	/** 玩家 HP 净变化（非正数；结算完成后一次性回写模型）。 */
+	/** 各友方 HP 净变化（索引与 Allies 入参一一对应，0=主角；非正数）。 */
+	UPROPERTY(BlueprintReadOnly, Category = "Combat")
+	TArray<int32> AllyNetHpDeltas;
+
+	/** 兼容字段：主角 HP 净变化，等价于 AllyNetHpDeltas[0]（不存在时为 0）。 */
 	UPROPERTY(BlueprintReadOnly, Category = "Combat")
 	int32 PlayerNetHpDelta = 0;
 };

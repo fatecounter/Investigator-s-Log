@@ -112,3 +112,34 @@ bool UILGameInstance::LoadRun()
 	}
 	return true;
 }
+
+void UILGameInstance::AddDespawnedActorTagForLevel(FName LevelName, FName Tag)
+{
+	// 前缀把消失记录绑定到关卡：同一 Tag 在不同关卡互不影响，
+	// 避免「1-1 让玛格丽特消失」导致后续关卡里的同名 NPC 一起被销毁
+	if (LevelName.IsNone() || Tag.IsNone())
+	{
+		return;
+	}
+	DespawnedActorTags.Add(FName(*(LevelName.ToString() + TEXT("::") + Tag.ToString())));
+}
+
+void UILGameInstance::GetDespawnedActorTagsForLevel(FName LevelName, TSet<FName>& OutTags) const
+{
+	OutTags.Reset();
+	if (LevelName.IsNone())
+	{
+		return;
+	}
+
+	const FString Prefix = LevelName.ToString() + TEXT("::");
+	for (const FName& Scoped : DespawnedActorTags)
+	{
+		const FString ScopedStr = Scoped.ToString();
+		// 只认带本关前缀的记录；旧存档里的无前缀条目会被自然忽略（等于该 NPC 未消失）
+		if (ScopedStr.StartsWith(Prefix, ESearchCase::CaseSensitive))
+		{
+			OutTags.Add(FName(*ScopedStr.RightChop(Prefix.Len())));
+		}
+	}
+}

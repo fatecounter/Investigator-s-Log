@@ -32,6 +32,16 @@ void UILDialogueChoiceEntry::Setup(const FILDialogueChoice& InChoice, int32 InIn
 		}
 	}
 
+	// 置灰时追加原因提示：避免「看着能点却点不动」的困惑；
+	// 文案由数据表逐选项配置，不设统一默认值（不同选项缺的条件不同）
+	if (!bEnabled && ChoiceText != nullptr && !InChoice.DisabledHint.IsEmpty())
+	{
+		ChoiceText->SetText(FText::Format(
+			NSLOCTEXT("IL", "ChoiceDisabledFmt", "{0}\n{1}"),
+			ChoiceText->GetText(),
+			InChoice.DisabledHint));
+	}
+
 	// 前置线索/标记位不满足或已选过的一次性选项置灰
 	if (ChoiceButton)
 	{

@@ -9,6 +9,28 @@ class UILDialogueRunner;
 class UILGameSessionSubsystem;
 
 /**
+ * 对话入口重定向规则：当指定剧情标记已设置时，把某个入口节点改走另一个节点。
+ * 用途：让 NPC 的「首次交互走完整开场、后续交互直接进选项列表」不需要在蓝图里连条件分支。
+ */
+USTRUCT()
+struct FILDialogueRedirect
+{
+	GENERATED_BODY()
+
+	/** 原入口节点（NPC 蓝图或锚点上配置的 Start Node Id）。 */
+	UPROPERTY(EditAnywhere, Category = "Dialogue")
+	FName FromNodeId;
+
+	/** 重定向后实际进入的节点。 */
+	UPROPERTY(EditAnywhere, Category = "Dialogue")
+	FName ToNodeId;
+
+	/** 触发重定向的剧情标记；该标记已设置时才改走 ToNodeId。 */
+	UPROPERTY(EditAnywhere, Category = "Dialogue")
+	FName RequiredFlag;
+};
+
+/**
  * 关卡级 GameMode：进入场景时按场景表初始化步数段，并装配本关对话运行器。
  * 周目数据仍存于 GameInstance，本类只做「每关装配」。
  */
@@ -47,6 +69,10 @@ public:
 	/** 场景旁白表资产（行结构 FILNarrationRow；未配置时入场旁白功能静默禁用）。 */
 	UPROPERTY(EditDefaultsOnly, Category = "Narration")
 	TSoftObjectPtr<UDataTable> SceneNarrationTable;
+
+	/** 对话入口重定向规则表（如「露丝开场看过一次后，直接进对话 hub」）。 */
+	UPROPERTY(EditDefaultsOnly, Category = "Dialogue")
+	TArray<FILDialogueRedirect> DialogueRedirects;
 
 	/** 取战斗遭遇表（对话运行器战斗分支查询用；未配置返回 nullptr）。 */
 	UDataTable* GetCombatEncounterTable() const { return CombatEncounterTable.Get(); }
