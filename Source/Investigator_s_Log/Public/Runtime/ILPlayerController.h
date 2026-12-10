@@ -6,6 +6,7 @@
 #include "ILPlayerController.generated.h"
 
 class AILTopDownPawn;
+class UDataTable;
 class UInputAction;
 class UInputMappingContext;
 class UILCombatWidget;
@@ -15,6 +16,8 @@ class UILDiceRollWidget;
 class UILHUDWidget;
 class UILInteractionComponent;
 class UILNarrationWidget;
+class UILPartyWidget;
+class UILQuestWidget;
 class UILResultWidget;
 
 /**
@@ -42,6 +45,36 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Input")
 	void SetUIInputMode(bool bUIOnly);
+
+	/**
+	 * 打开/关闭任务页面（HUD 按钮与 J 键共用入口）。
+	 * 打开时记录当前输入上下文并切到 Menu，关闭时原样恢复。
+	 */
+	UFUNCTION(BlueprintCallable, Category = "UI")
+	void ToggleQuestPage();
+
+	/**
+	 * 打开/关闭队伍页面（HUD 按钮与 K 键共用入口）。
+	 * 与任务页互斥：打开前会先关掉任务页，共用同一份输入上下文回退记录。
+	 */
+	UFUNCTION(BlueprintCallable, Category = "UI")
+	void TogglePartyPage();
+
+	/** 任务页面 Widget 类（在 BP_ILPlayerController 默认值里指定 WBP_Quest）。 */
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSubclassOf<UILQuestWidget> QuestWidgetClass;
+
+	/** 队伍页面 Widget 类（在 BP_ILPlayerController 默认值里指定 WBP_Party）。 */
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSubclassOf<UILPartyWidget> PartyWidgetClass;
+
+	/** 任务表资产（未指定时页面走 C++ 内置回退数据）。 */
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSoftObjectPtr<UDataTable> QuestTableAsset;
+
+	/** 对话表资产（用于统计当前幕节点总数，可为空）。 */
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSoftObjectPtr<UDataTable> DialogueTableAsset;
 
 	/** HUD 界面类（蓝图内指定 WBP_HUD）。 */
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
@@ -145,6 +178,22 @@ protected:
 	/** 跳跃键触发（空格；转发当前 Pawn 的 Jump，仅探索态 Pawn 有效）。 */
 	void OnJumpPressed();
 
+	/** J 键回调：与 HUD 任务按钮走同一入口。 */
+	void HandleQuestKeyPressed();
+
+	/** K 键回调：与 HUD 队伍按钮走同一入口。 */
+	void HandlePartyKeyPressed();
+
+	/** 队伍页关闭按钮请求：收起页面并按需恢复输入上下文。 */
+	UFUNCTION()
+	void HandlePartyPageCloseRequested();
+
+	/** 进入 UI 菜单态：首次进入时记录原上下文，切 Menu 并启用 UI 输入模式（两页共用）。 */
+	void EnterUIMenuMode();
+
+	/** 若任务页与队伍页都已关闭，则恢复原上下文与游戏输入模式（两页共用）。 */
+	void LeaveUIMenuModeIfAllClosed();
+
 	/** 调试：F5 保存周目（存档槽 ILSaveSlot），屏幕消息反馈结果。 */
 	UFUNCTION()
 	void DebugSaveRun();
@@ -204,6 +253,23 @@ protected:
 	/** 旁白字幕实例（InitSessionUI 创建，常驻，事件驱动播放）。 */
 	UPROPERTY()
 	TObjectPtr<UILNarrationWidget> NarrationWidget;
+
+	/** 任务页面实例（InitSessionUI 创建，常驻视口 + 显隐）。 */
+	UPROPERTY()
+	TObjectPtr<UILQuestWidget> QuestWidget;
+
+	/** 队伍页面实例（InitSessionUI 创建，常驻视口 + 显隐）。 */
+	UPROPERTY()
+	TObjectPtr<UILPartyWidget> PartyWidget;
+
+	/**
+	 * 打开 UI 页面前记录的原输入上下文，关闭时用于精确回退。
+	 * 任务页与队伍页共用同一份：两页互斥，同时只会有一个打开。
+	 */
+	FName UIInputContextBefore = NAME_None;
+
+	/** 当前生效的输入上下文（SwitchInputContext 记账，供面板开关回退）。 */
+	FName CurrentInputContext = NAME_None;
 
 	/** 当前挂起的旁白延迟播放定时器（重新请求时重置）。 */
 	FTimerHandle NarrationStartTimer;

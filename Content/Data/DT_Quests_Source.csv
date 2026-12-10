@@ -1,0 +1,5 @@
+﻿Name,DisplayName,Description,Kind,ActPrefix,UnlockNodeId,CompleteNodeId,CompleteFlag
+Q_Main_Chapter1,第一章·海雾中的失踪,顺着失踪案一路追到码头仓库,Main,,,,
+Q_Side_Witness,雾中的目击者,码头的老水手似乎看见了什么,Side,Dock,,Dock_Q11_End,
+Q_Side_Drinker,可疑的酒客,酒馆里那个一直盯着你的人,Side,Tavern,,Tavern_Q13_End,
+Q_Side_Archive,被撕掉的档案页,内森的档案被人撕走了一页,Side,Tavern,,Tavern_Q22_End,

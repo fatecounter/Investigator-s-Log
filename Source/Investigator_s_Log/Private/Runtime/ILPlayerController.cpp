@@ -23,6 +23,8 @@
 #include "UI/ILDiceRollWidget.h"
 #include "UI/ILHUDWidget.h"
 #include "UI/ILNarrationWidget.h"
+#include "UI/ILPartyWidget.h"
+#include "UI/ILQuestWidget.h"
 #include "UI/ILResultWidget.h"
 
 AILPlayerController::AILPlayerController()
@@ -79,6 +81,12 @@ void AILPlayerController::SetupInputComponent()
 	// 调试键：F5 存档 / F9 读档（旧版 BindKey 与 EnhancedInput 共存，无需 IMC 映射）
 	InputComponent->BindKey(EKeys::F5, IE_Pressed, this, &AILPlayerController::DebugSaveRun);
 	InputComponent->BindKey(EKeys::F9, IE_Pressed, this, &AILPlayerController::DebugLoadRun);
+
+	// 任务页面快捷键：与 HUD 按钮同一入口（BindKey 零资产，不新增 IMC/IA 资产）
+	InputComponent->BindKey(EKeys::J, IE_Pressed, this, &AILPlayerController::HandleQuestKeyPressed);
+
+	// 队伍页面快捷键：J 已给任务页，Tab 被引擎/PIE 调试面板占用，故用 K
+	InputComponent->BindKey(EKeys::K, IE_Pressed, this, &AILPlayerController::HandlePartyKeyPressed);
 }
 
 void AILPlayerController::OnInteractPressed()
@@ -279,6 +287,9 @@ void AILPlayerController::DebugLoadRun()
 
 void AILPlayerController::SwitchInputContext(FName ContextName)
 {
+	// 记账当前上下文：任务页面等面板关闭时需要精确回退，而不是一律切回探索态
+	CurrentInputContext = ContextName;
+
 	ULocalPlayer* LocalPlayer = GetLocalPlayer();
 	if (LocalPlayer == nullptr)
 	{
@@ -339,6 +350,104 @@ void AILPlayerController::SetUIInputMode(bool bUIOnly)
 	SetShowMouseCursor(true);
 }
 
+void AILPlayerController::ToggleQuestPage()
+{
+	if (QuestWidget == nullptr)
+	{
+		return;
+	}
+
+	if (QuestWidget->IsQuestPageVisible())
+	{
+		QuestWidget->HideQuestPage();
+		LeaveUIMenuModeIfAllClosed();
+		return;
+	}
+
+	// 与队伍页互斥：同一时间只允许一个 UI 页面占用菜单态
+	if (PartyWidget != nullptr && PartyWidget->IsPartyPageVisible())
+	{
+		PartyWidget->HidePartyPage();
+	}
+
+	EnterUIMenuMode();
+	QuestWidget->ShowQuestPage();
+}
+
+void AILPlayerController::TogglePartyPage()
+{
+	if (PartyWidget == nullptr)
+	{
+		return;
+	}
+
+	if (PartyWidget->IsPartyPageVisible())
+	{
+		PartyWidget->HidePartyPage();
+		LeaveUIMenuModeIfAllClosed();
+		return;
+	}
+
+	// 与任务页互斥：同一时间只允许一个 UI 页面占用菜单态
+	if (QuestWidget != nullptr && QuestWidget->IsQuestPageVisible())
+	{
+		QuestWidget->HideQuestPage();
+	}
+
+	EnterUIMenuMode();
+	PartyWidget->ShowPartyPage();
+}
+
+void AILPlayerController::HandleQuestKeyPressed()
+{
+	ToggleQuestPage();
+}
+
+void AILPlayerController::HandlePartyKeyPressed()
+{
+	TogglePartyPage();
+}
+
+void AILPlayerController::HandlePartyPageCloseRequested()
+{
+	if (PartyWidget == nullptr)
+	{
+		return;
+	}
+	PartyWidget->HidePartyPage();
+	LeaveUIMenuModeIfAllClosed();
+}
+
+void AILPlayerController::EnterUIMenuMode()
+{
+	// 只在首次进入菜单态时记录：两页互相切换时复用同一份记录，避免回退到中间态
+	if (UIInputContextBefore.IsNone())
+	{
+		UIInputContextBefore = CurrentInputContext;
+	}
+	SwitchInputContext(FName(TEXT("Menu")));
+	SetUIInputMode(true);
+}
+
+void AILPlayerController::LeaveUIMenuModeIfAllClosed()
+{
+	// 还有别的 UI 页面开着就保持菜单态，否则会「关一个页面把另一个页面的输入也恢复」
+	const bool bQuestOpen = (QuestWidget != nullptr) && QuestWidget->IsQuestPageVisible();
+	const bool bPartyOpen = (PartyWidget != nullptr) && PartyWidget->IsPartyPageVisible();
+	if (bQuestOpen || bPartyOpen)
+	{
+		return;
+	}
+
+	// 恢复到打开前的上下文：对话中查任务/队伍后仍能继续对话，而不是被强行切回探索态
+	if (!UIInputContextBefore.IsNone())
+	{
+		SwitchInputContext(UIInputContextBefore);
+		UIInputContextBefore = NAME_None;
+	}
+	SetUIInputMode(false);
+}
+
 void AILPlayerController::InitSessionUI()
 {
 	UILGameInstance* InvestigatorGI = Cast<UILGameInstance>(GetGameInstance());
@@ -372,6 +481,8 @@ void AILPlayerController::InitSessionUI()
 		if (HUDWidget)
 		{
 			HUDWidget->AddToViewport();
+			// HUD 只广播点击，由 PC 决定开合：避免 HUD 反向持有任务页面引用
+			HUDWidget->OnQuestButtonClicked.AddDynamic(this, &AILPlayerController::ToggleQuestPage);
 		}
 	}
 	if (DialogueWidgetClass)
@@ -410,6 +521,48 @@ void AILPlayerController::InitSessionUI()
 		{
 			NarrationWidget->AddToViewport(5);
 		}
+	}
+
+	// 任务页面：ZOrder 8，低于结算(10)、高于旁白(5)；常驻视口 + 显隐，与其他面板一致
+	if (QuestWidgetClass)
+	{
+		QuestWidget = CreateWidget<UILQuestWidget>(this, QuestWidgetClass);
+		if (QuestWidget)
+		{
+			// 表资产允许为空：任务表为空时页面走 C++ 内置回退，对话表为空时只显示幕名不显示进度比
+			QuestWidget->SetQuestTable(QuestTableAsset.LoadSynchronous());
+			QuestWidget->SetDialogueTable(DialogueTableAsset.LoadSynchronous());
+			QuestWidget->AddToViewport(8);
+			QuestWidget->HideQuestPage();
+		}
+	}
+	else
+	{
+		// 未配置时只丢一条警告，不影响其它 UI：J 键仍可触发但无页面可显示
+		UE_LOG(LogTemp, Warning, TEXT("[Quest] QuestWidgetClass 未配置，任务页面不可用"));
+	}
+
+	// 队伍页面：与任务页同层 ZOrder；两页互斥，不会同时显示
+	if (PartyWidgetClass)
+	{
+		PartyWidget = CreateWidget<UILPartyWidget>(this, PartyWidgetClass);
+		if (PartyWidget)
+		{
+			PartyWidget->AddToViewport(8);
+			PartyWidget->HidePartyPage();
+			// 关闭按钮只广播，输入上下文回退由本类统一处理
+			PartyWidget->OnCloseRequested.AddDynamic(this, &AILPlayerController::HandlePartyPageCloseRequested);
+			if (HUDWidget)
+			{
+				// HUD 只广播点击，由 PC 决定开合：避免 HUD 反向持有队伍页面引用
+				HUDWidget->OnPartyButtonClicked.AddDynamic(this, &AILPlayerController::TogglePartyPage);
+			}
+		}
+	}
+	else
+	{
+		// 未配置时只丢一条警告：K 键仍可触发但无页面可显示
+		UE_LOG(LogTemp, Warning, TEXT("[Party] PartyWidgetClass 未配置，队伍页面不可用"));
 	}
 }
 

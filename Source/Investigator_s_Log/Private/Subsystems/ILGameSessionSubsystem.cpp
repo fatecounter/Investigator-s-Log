@@ -185,6 +185,31 @@ bool UILGameSessionSubsystem::HasFlag(FName Flag) const
 	return GetModel().Flags.Contains(Flag);
 }
 
+void UILGameSessionSubsystem::MarkNodeVisited(FName InNodeId)
+{
+	if (InNodeId.IsNone())
+	{
+		return;
+	}
+	// 仅首次到达才写入顺序数组：主线进度按「首次到达」语义计算，重复访问不得打乱顺序
+	// 注意 TSet::Add 返回 FSetElementId 而非 bool，必须先用 Contains 判断
+	if (!VisitedNodeIds.Contains(InNodeId))
+	{
+		VisitedNodeIds.Add(InNodeId);
+		VisitedNodeOrder.Add(InNodeId);
+	}
+}
+
+bool UILGameSessionSubsystem::WasNodeVisited(FName InNodeId) const
+{
+	return VisitedNodeIds.Contains(InNodeId);
+}
+
+FName UILGameSessionSubsystem::GetLastVisitedNodeId() const
+{
+	return (VisitedNodeOrder.Num() > 0) ? VisitedNodeOrder.Last() : NAME_None;
+}
+
 void UILGameSessionSubsystem::AddSkillPoints(int32 Points)
 {
 	GetModelMutable().SkillPoints += Points;

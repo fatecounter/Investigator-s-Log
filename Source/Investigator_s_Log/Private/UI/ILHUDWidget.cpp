@@ -1,10 +1,38 @@
 #include "UI/ILHUDWidget.h"
 
+#include "Components/Button.h"
 #include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
 #include "Core/ILPlayerModel.h"
 #include "Subsystems/ILGameSessionSubsystem.h"
 #include "Types/SlateEnums.h"
+
+void UILHUDWidget::NativeConstruct()
+{
+	Super::NativeConstruct(); // 父类负责成对调用 SubscribeSession/UnsubscribeSession
+
+	if (QuestButton != nullptr)
+	{
+		// 按钮只广播点击，由 PlayerController 决定开合：HUD 不持有任务页面引用
+		QuestButton->OnClicked.AddDynamic(this, &UILHUDWidget::HandleQuestButtonClicked);
+	}
+
+	if (PartyButton != nullptr)
+	{
+		// 同上：HUD 只广播，队伍页面由 PlayerController 持有
+		PartyButton->OnClicked.AddDynamic(this, &UILHUDWidget::HandlePartyButtonClicked);
+	}
+}
+
+void UILHUDWidget::HandleQuestButtonClicked()
+{
+	OnQuestButtonClicked.Broadcast();
+}
+
+void UILHUDWidget::HandlePartyButtonClicked()
+{
+	OnPartyButtonClicked.Broadcast();
+}
 
 void UILHUDWidget::SubscribeSession()
 {

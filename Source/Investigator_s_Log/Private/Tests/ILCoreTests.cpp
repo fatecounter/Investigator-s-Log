@@ -4,6 +4,7 @@
 #include "Core/ILCheckSystem.h"
 #include "Core/ILCombatSystem.h"
 #include "Core/ILTimeState.h"
+#include "Quest/ILQuestLibrary.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -197,6 +198,73 @@ bool FILCoreCombatTest::RunTest(const FString& Parameters)
 				ResultA.Log[i].PlayerHPAfter <= ResultA.Log[i - 1].PlayerHPAfter);
 		}
 	}
+
+	return true;
+}
+
+/**
+ * 任务系统测试：幕前缀解析、幕序与支线状态判定。
+ * 覆盖任务页面「主线进度 / 已解锁支线 / 已完成支线」三块内容的数据推导规则。
+ */
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FILCoreQuestTest,
+	"Investigator.Logic.Core.Quest",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FILCoreQuestTest::RunTest(const FString& Parameters)
+{
+	// ① 幕前缀：取首个下划线之前的部分，与对话节点命名约定一致
+	TestTrue(TEXT("Home_Diary_Entry 的幕前缀应为 Home"),
+		UILQuestLibrary::GetActPrefixFromNodeId(FName(TEXT("Home_Diary_Entry"))) == FName(TEXT("Home")));
+	TestTrue(TEXT("Prologue_Entry 的幕前缀应为 Prologue"),
+		UILQuestLibrary::GetActPrefixFromNodeId(FName(TEXT("Prologue_Entry"))) == FName(TEXT("Prologue")));
+	TestTrue(TEXT("无下划线的 Id 应原样返回"),
+		UILQuestLibrary::GetActPrefixFromNodeId(FName(TEXT("NoUnderscore"))) == FName(TEXT("NoUnderscore")));
+	TestTrue(TEXT("空 Id 应返回 None"),
+		UILQuestLibrary::GetActPrefixFromNodeId(NAME_None).IsNone());
+
+	// ② 幕序：Prologue(0) → Dock(1) → Tavern(2) → Home(3) → Warehouse(4)
+	TestEqual(TEXT("Dock 幕序应为 1"), UILQuestLibrary::GetActOrder(FName(TEXT("Dock"))), 1);
+	TestEqual(TEXT("Warehouse 幕序应为 4"), UILQuestLibrary::GetActOrder(FName(TEXT("Warehouse"))), 4);
+	TestEqual(TEXT("未知幕应返回 INDEX_NONE"), UILQuestLibrary::GetActOrder(FName(TEXT("Unknown"))), INDEX_NONE);
+
+	// ③ 支线三态：解锁节点未访问 → 未解锁；访问后 → 进行中；完成节点访问后 → 已完成
+	FILQuestRow Row;
+	Row.Kind = EILQuestKind::Side;
+	Row.ActPrefix = FName(TEXT("Home"));
+	Row.UnlockNodeId = FName(TEXT("Home_Trash_Entry"));
+	Row.CompleteNodeId = FName(TEXT("Home_Trash_Done"));
+
+	auto NoFlag = [](FName) { return false; };
+
+	TestEqual(TEXT("未访问解锁节点应判为未解锁"),
+		static_cast<int32>(UILQuestLibrary::ResolveQuestState(Row, TSet<FName>(), NoFlag)),
+		static_cast<int32>(EILQuestState::Locked));
+
+	TSet<FName> VisitedNodes;
+	VisitedNodes.Add(FName(TEXT("Home_Trash_Entry")));
+	TestEqual(TEXT("访问解锁节点后应判为进行中"),
+		static_cast<int32>(UILQuestLibrary::ResolveQuestState(Row, VisitedNodes, NoFlag)),
+		static_cast<int32>(EILQuestState::Active));
+
+	VisitedNodes.Add(FName(TEXT("Home_Trash_Done")));
+	TestEqual(TEXT("访问完成节点后应判为已完成"),
+		static_cast<int32>(UILQuestLibrary::ResolveQuestState(Row, VisitedNodes, NoFlag)),
+		static_cast<int32>(EILQuestState::Completed));
+
+	// ④ 完成旗标优先于节点：读档中途进入支线时完成态不应丢失
+	FILQuestRow FlagRow = Row;
+	FlagRow.CompleteFlag = FName(TEXT("HomeIntroDone"));
+	auto HasHomeFlag = [](FName Flag) { return Flag == FName(TEXT("HomeIntroDone")); };
+	TestEqual(TEXT("完成旗标已设置时应直接判为已完成"),
+		static_cast<int32>(UILQuestLibrary::ResolveQuestState(FlagRow, TSet<FName>(), HasHomeFlag)),
+		static_cast<int32>(EILQuestState::Completed));
+
+	// ⑤ 解锁节点留空视为开局解锁（剧情上本就存在的支线）
+	FILQuestRow OpenRow;
+	OpenRow.Kind = EILQuestKind::Side;
+	TestEqual(TEXT("未配解锁节点的支线应开局即为进行中"),
+		static_cast<int32>(UILQuestLibrary::ResolveQuestState(OpenRow, TSet<FName>(), NoFlag)),
+		static_cast<int32>(EILQuestState::Active));
 
 	return true;
 }

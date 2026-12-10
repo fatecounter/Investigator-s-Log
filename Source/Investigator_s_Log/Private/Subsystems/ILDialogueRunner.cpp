@@ -295,6 +295,9 @@ void UILDialogueRunner::EnterNode(FName NodeId)
 		return;
 	}
 
+	// 先记账再应用副作用：任务系统按「节点是否到过」判定支线解锁/完成，必须早于任何副作用
+	Session->MarkNodeVisited(NodeId);
+
 	// 进入节点副作用按固定顺序应用：必得线索（关键线索保证主线推进）→ SAN → HP → 标记 → 技能点
 	for (const FName ClueId : Node->GrantClues)
 	{

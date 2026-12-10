@@ -151,6 +151,39 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Session")
 	bool HasFlag(FName Flag) const;
 
+	// ---- 剧情进度追踪（任务页面 / 主线推进的数据源）----
+
+	/**
+	 * 记录一次对话节点到达。
+	 * 去重并保持首次到达顺序：重复到达不会改变 VisitedNodeOrder 中的既有位置。
+	 * @param InNodeId 到达的节点 ID；None 时忽略
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Progress")
+	void MarkNodeVisited(FName InNodeId);
+
+	/**
+	 * 查询某节点是否被访问过（支线解锁/完成判定依据）。
+	 * @param InNodeId 节点 ID
+	 * @return 访问过返回 true
+	 */
+	UFUNCTION(BlueprintPure, Category = "Progress")
+	bool WasNodeVisited(FName InNodeId) const;
+
+	/**
+	 * 取最近到达的节点 ID（主线进度判定依据）。
+	 * @return 最近到达的节点 ID；无访问记录时返回 NAME_None
+	 */
+	UFUNCTION(BlueprintPure, Category = "Progress")
+	FName GetLastVisitedNodeId() const;
+
+	/** 已访问的对话节点集合（用于支线解锁/完成判定）。 */
+	UPROPERTY(BlueprintReadOnly, Category = "Progress")
+	TSet<FName> VisitedNodeIds;
+
+	/** 节点到达顺序，末位即最近到达节点（用于主线进度）。 */
+	UPROPERTY(BlueprintReadOnly, Category = "Progress")
+	TArray<FName> VisitedNodeOrder;
+
 	/** 增加未分配技能点（检定成功/支线/发现真相的奖励入口）。 */
 	UFUNCTION(BlueprintCallable, Category = "Session")
 	void AddSkillPoints(int32 Points);
