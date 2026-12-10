@@ -2,6 +2,7 @@
 
 #include "Camera/CameraComponent.h"
 #include "Components/BoxComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "GameFramework/FloatingPawnMovement.h"
 #include "GameFramework/PlayerController.h"
 
@@ -33,6 +34,9 @@ AILTopDownPawn::AILTopDownPawn()
 void AILTopDownPawn::BeginPlay()
 {
 	Super::BeginPlay();
+
+	// 模型组件由蓝图子类放置，这里按类型获取即可，避免 C++ 重复声明组件导致蓝图出现两个 Mesh
+	VisualMesh = FindComponentByClass<USkeletalMeshComponent>();
 }
 
 void AILTopDownPawn::Tick(float DeltaSeconds)
@@ -68,6 +72,21 @@ void AILTopDownPawn::Tick(float DeltaSeconds)
 			bIsAirborne = true;
 			AirborneTime = 0.f;
 			AirborneVerticalVelocity = 0.f;
+		}
+	}
+
+	// 朝移动方向转身：只转模型组件、不转 Pawn 本身——相机挂在根组件上，转 Actor 会让俯视画面一起歪；
+	// 且 Move() 依赖 Camera 的前右向量计算 WASD 方向，转 Actor 还会让输入方向漂移
+	if (bFaceMoveDirection && VisualMesh != nullptr && MovementComponent != nullptr)
+	{
+		const FVector Velocity = MovementComponent->Velocity;
+		// 10cm/s 死区：停下瞬间的速度抖动不至于让模型左右抽搐
+		if (Velocity.SizeSquared2D() > 100.f)
+		{
+			const FRotator TargetRotation(0.f, Velocity.Rotation().Yaw + MeshYawOffset, 0.f);
+			VisualMesh->SetWorldRotation(TurnInterpSpeed <= 0.f
+				? TargetRotation
+				: FMath::RInterpTo(VisualMesh->GetComponentRotation(), TargetRotation, DeltaSeconds, TurnInterpSpeed));
 		}
 	}
 

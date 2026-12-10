@@ -24,6 +24,28 @@ void AILGameModeBase::BeginPlay()
 		return;
 	}
 
+	// 历史存档补偿：剧情标记已置但队伍里缺少对应成员时补入队。
+	// 早期对话只 SetFlag 未配 RecruitPartyMemberId，Party 会是空的，
+	// 导致遭遇表配置的 ParticipantMemberIds 匹配不到、队友无法参战。
+	// AddPartyMember 自身幂等（已在队中直接返回 false，不重置 HP/SAN）。
+	// 注意：伊莱亚斯(Elias) 目前在对话表里没有对应标记，暂不纳入补偿，待策划补标记后再加一行。
+	struct FPartyRecruitRule
+	{
+		FName RequiredFlag;
+		FName MemberId;
+	};
+	const FPartyRecruitRule RecruitRules[] = {
+		{ FName(TEXT("MargaretJoined")), FName(TEXT("Margaret")) },
+		{ FName(TEXT("RuthArrived")), FName(TEXT("Ruth")) },
+	};
+	for (const FPartyRecruitRule& Rule : RecruitRules)
+	{
+		if (Session->HasFlag(Rule.RequiredFlag))
+		{
+			Session->AddPartyMember(Rule.MemberId);
+		}
+	}
+
 	// 按场景表初始化步数段（限步开关、步数池、线索计数）
 	if (SceneTable != nullptr && !SceneId.IsNone())
 	{

@@ -1267,8 +1267,18 @@
   {
     "Name": "Warehouse_Entry",
     "SpeakerId": "Margaret",
-    "Text": "（压低声音）先别出声。这仓库三个月没人敢「路过」。（她握紧军刀，示意你跟上）",
+    "Text": "（拦住众人，声音发紧）……这个味道。我闻过。别掀那块帆布。",
     "Choices": [
+      {
+        "ChoiceId": "W_Smell",
+        "Text": "「你认识这味道？」",
+        "bRequiresCheck": true,
+        "Skill": "Psychology",
+        "Difficulty": "Regular",
+        "SuccessNodeId": "Warehouse_Smell_OK",
+        "FailureNodeId": "Warehouse_Smell_No",
+        "StepCostType": "Ask"
+      },
       {
         "ChoiceId": "W_Ground",
         "Text": "（查看地面）",
@@ -1296,8 +1306,21 @@
       }
     ],
     "bIsCheckpoint": true,
-    "SceneId": "S1-1",
-    "NextLevelName": "L_Chapter2"
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Warehouse_Smell_OK",
+    "SpeakerId": "Margaret",
+    "Text": "（握紧军刀）战时的雾里，就是这味。",
+    "NextNodeId": "Warehouse_Encounter",
+    "SceneId": "S1-1"
+  },
+  {
+    "Name": "Warehouse_Smell_No",
+    "SpeakerId": "Margaret",
+    "Text": "（别过头，不回答。）",
+    "NextNodeId": "Warehouse_Encounter",
+    "SceneId": "S1-1"
   },
   {
     "Name": "Warehouse_Emblem",
@@ -1319,7 +1342,8 @@
   {
     "Name": "Warehouse_Encounter",
     "SpeakerId": "Thug",
-    "Text": "教团打手从阴影中走出，一前一后堵住去路：不该来的地方，你们偏要进来。",
+    "Text": "两个教团打手早已立在货堆之间的去路上，一前一后堵住退路：不该来的地方，你们偏要进来。",
+    "SetFlag": "WarehouseAmbush",
     "Choices": [
       {
         "ChoiceId": "W_Fight",
@@ -1353,15 +1377,13 @@
         "StepCostType": "Ask"
       }
     ],
-    "SceneId": "S1-1",
-    "NextLevelName": "L_Chapter2"
+    "SceneId": "S1-1"
   },
   {
     "Name": "Warehouse_SneakFail",
     "SpeakerId": "Narrator",
     "Text": "你的鞋跟磕在木板上，回声在仓库里荡开。打手猛地回头，抄起家伙扑来——",
     "SceneId": "S1-1",
-    "NextLevelName": "L_Chapter2",
     "NextNodeId": "Warehouse_SneakFail_Say"
   },
   {
@@ -1401,8 +1423,7 @@
         "bConsumeStep": false
       }
     ],
-    "SceneId": "S1-1",
-    "NextLevelName": "L_Chapter2"
+    "SceneId": "S1-1"
   },
   {
     "Name": "Warehouse_FightWin_Say",
@@ -1449,8 +1470,7 @@
         "bConsumeStep": false
       }
     ],
-    "SceneId": "S1-1",
-    "NextLevelName": "L_Chapter2"
+    "SceneId": "S1-1"
   },
   {
     "Name": "Warehouse_Tarp_OK",

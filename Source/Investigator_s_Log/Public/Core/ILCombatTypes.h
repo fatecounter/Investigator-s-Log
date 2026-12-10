@@ -151,6 +151,10 @@ struct FILCombatLogEntry
 	UPROPERTY(BlueprintReadOnly, Category = "CombatLog")
 	int32 ActingIndexInSide = 0;
 
+	/** 行动方单位标识（Player / Margaret / Elias / Ruth / 敌人 UnitId）；回合头与终局为 None。 */
+	UPROPERTY(BlueprintReadOnly, Category = "CombatLog")
+	FName ActingUnitId;
+
 	/** 兼容字段：0=主角，1..N=敌人，-1=全局；新逻辑请改用 ActingSide + ActingIndexInSide。 */
 	UPROPERTY(BlueprintReadOnly, Category = "CombatLog")
 	int32 ActingUnitIndex = -1;

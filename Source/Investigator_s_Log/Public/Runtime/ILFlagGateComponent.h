@@ -46,6 +46,22 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flag Gate")
 	bool bDisableCollisionWhenHidden = true;
 
+	/**
+	 * 从隐藏切换为显示的那一刻，是否播放一次屏幕震动。
+	 * 用途：让「角色突然登场」有体感冲击，而不是无声无息地出现。
+	 * 默认 false，既有使用本组件的角色（酒馆露丝、住所露丝）行为完全不变。
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flag Gate")
+	bool bShakeOnReveal = false;
+
+	/** 登场震动的强度倍率（仅 bShakeOnReveal 为 true 时有效）。 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flag Gate")
+	float RevealShakeStrength = 0.8f;
+
+	/** 登场震动的持续时长（秒）。 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flag Gate")
+	float RevealShakeDuration = 0.35f;
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
@@ -66,4 +82,14 @@ protected:
 private:
 	/** 是否已订阅 OnDialogueNodeChanged（防重复绑定，并在 EndPlay 据此解绑）。 */
 	bool bBoundToSession = false;
+
+	/** 上一次应用到的隐藏状态；用于识别「隐藏 → 显示」这一跳变。 */
+	bool bLastAppliedHidden = true;
+
+	/**
+	 * 是否已经应用过一次状态。
+	 * 首次应用发生在 BeginPlay（决定初始可见性），此时不应触发登场震动，
+	 * 否则每次进入关卡都会无缘无故震一下。
+	 */
+	bool bHasAppliedState = false;
 };

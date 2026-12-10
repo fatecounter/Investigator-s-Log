@@ -7,6 +7,7 @@
 class UBoxComponent;
 class UCameraComponent;
 class UFloatingPawnMovement;
+class USkeletalMeshComponent;
 
 /**
  * 俯视角观察者 Pawn：固定俯视相机 + 平面移动（WASD / 鼠标点选）。
@@ -49,6 +50,21 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Movement")
 	float GetSpeedRatio() const;
 
+	/** 是否让角色模型朝移动方向转身（关闭后模型朝向固定不动）。 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Visual")
+	bool bFaceMoveDirection = true;
+
+	/** 转身插值速度：越大转向越快；0 表示瞬间对齐移动方向。 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Visual", meta = (ClampMin = "0"))
+	float TurnInterpSpeed = 10.f;
+
+	/**
+	 * 模型基准朝向修正（度）：模型默认面朝 +X 时为 0，面朝 +Y 时设 -90，面朝 -Y 时设 90。
+	 * 用于校正不同美术资源的绑定朝向，避免出现侧身或倒退行走。
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Visual")
+	float MeshYawOffset = 0.f;
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
@@ -60,6 +76,13 @@ protected:
 	/** 平面移动组件（无重力）。 */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Movement")
 	TObjectPtr<UFloatingPawnMovement> MovementComponent;
+
+	/**
+	 * 角色模型组件（BeginPlay 时从子组件中自动捕获，指向蓝图子类里放置的 SkeletalMesh）。
+	 * 仅用于驱动转身，不参与碰撞与移动。
+	 */
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "Visual")
+	TObjectPtr<USkeletalMeshComponent> VisualMesh;
 
 	/** 是否在空中（跳跃后落地前）；暴露给蓝图用于空中姿态动画分支。 */
 	UPROPERTY(BlueprintReadOnly, Category = "Movement")

@@ -1,10 +1,14 @@
 #include "UI/ILCombatWidget.h"
+#include "UI/ILPortraitPanel.h"
 
+#include "Blueprint/UserWidget.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
+#include "Components/Image.h"
 #include "Components/PanelWidget.h"
 #include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
+#include "Engine/Texture2D.h"
 #include "Styling/CoreStyle.h"
 #include "Styling/SlateColor.h"
 #include "Subsystems/ILDialogueRunner.h"
@@ -90,6 +94,29 @@ void UILCombatWidget::PlayCombat(UILDialogueRunner* InRunner)
 	EnemyTargetPercent = 1.f;
 	PlayerShakeTime = 0.f;
 	EnemyShakeTime = 0.f;
+	// 受击闪烁复位：计时清零并把头像颜色恢复白色
+	PlayerVictimFlashTime = 0.f;
+	EnemyVictimFlashTime = 0.f;
+	if (PlayerAvatar)
+	{
+		PlayerAvatar->SetColorAndOpacity(FLinearColor::White);
+	}
+	if (EnemyAvatar)
+	{
+		EnemyAvatar->SetColorAndOpacity(FLinearColor::White);
+	}
+	// 立绘复位：清零计时与当前 ID，避免上一场残留
+	PortraitShakeTime = 0.f;
+	PortraitFadeTime = 0.f;
+	PortraitFadeOutTime = 0.f;
+	PortraitSwapPendingId = NAME_None;
+	CurrentPortraitId = NAME_None;
+	if (UWidget* PortraitVisual = GetPortraitVisual())
+	{
+		PortraitVisual->SetRenderTranslation(FVector2D::ZeroVector);
+		PortraitVisual->SetRenderOpacity(0.f);
+		PortraitVisual->SetVisibility(ESlateVisibility::Collapsed);
+	}
 
 	SetVisibility(ESlateVisibility::HitTestInvisible);
 	if (CombatLogText)
@@ -193,6 +220,9 @@ void UILCombatWidget::AdvanceEntry()
 			LatestActionText->SetColorAndOpacity(FSlateColor(GetLogColor(Entry.LogType)));
 		}
 
+		// 行动方立绘：本轮谁投骰子就浮现谁，并震动一下
+		UpdateActorPortrait(Entry);
+
 		// 阵营判断改用 ActingSide：队友同样是我方，不能再依赖「ActingUnitIndex == 0」
 		const bool bPlayerActing = (Entry.ActingSide == EILCombatSide::Ally);
 		switch (Entry.LogType)
@@ -202,10 +232,12 @@ void UILCombatWidget::AdvanceEntry()
 			if (bPlayerActing)
 			{
 				EnemyShakeTime = ShakeDuration;
+				EnemyVictimFlashTime = VictimFlashDuration;
 			}
 			else
 			{
 				PlayerShakeTime = ShakeDuration;
+				PlayerVictimFlashTime = VictimFlashDuration;
 			}
 			SpawnFloatingText(MakeFloatingText(Entry), GetLogColor(Entry.LogType), /*bEnemySide=*/bPlayerActing);
 			break;
@@ -225,14 +257,16 @@ void UILCombatWidget::AdvanceEntry()
 			break;
 
 		case EILCombatLogType::CriticalFail:
-			// 大失败是自伤：抖动落在行动方自己身上，飘字也留在自己这一侧
+			// 大失败是自伤：抖动与闪烁都落在行动方自己身上，飘字也留在自己这一侧
 			if (bPlayerActing)
 			{
 				PlayerShakeTime = ShakeDuration;
+				PlayerVictimFlashTime = VictimFlashDuration;
 			}
 			else
 			{
 				EnemyShakeTime = ShakeDuration;
+				EnemyVictimFlashTime = VictimFlashDuration;
 			}
 			SpawnFloatingText(MakeFloatingText(Entry), GetLogColor(Entry.LogType), /*bEnemySide=*/!bPlayerActing);
 			break;
@@ -323,6 +357,66 @@ void UILCombatWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 	ApplyShake(PlayerCard.Get(), PlayerShakeTime, InDeltaTime);
 	ApplyShake(EnemyCard.Get(), EnemyShakeTime, InDeltaTime);
 	UpdateFloatingTexts(InDeltaTime);
+
+	// 受击方颜色闪烁：从暖色衰减回白（强度低于行动方震动，保持视觉层级：行动方 > 受击方）
+	auto UpdateVictimFlash = [this, InDeltaTime](UImage* Avatar, float& RemainingTime)
+	{
+		if (Avatar == nullptr || RemainingTime <= 0.f)
+		{
+			return;
+		}
+		RemainingTime = FMath::Max(0.f, RemainingTime - InDeltaTime);
+		const float Ratio = (VictimFlashDuration > KINDA_SMALL_NUMBER)
+			? (RemainingTime / VictimFlashDuration) : 0.f;
+		Avatar->SetColorAndOpacity(FLinearColor::LerpUsingHSV(FLinearColor::White, VictimFlashColor, Ratio));
+	};
+	UpdateVictimFlash(PlayerAvatar.Get(), PlayerVictimFlashTime);
+	UpdateVictimFlash(EnemyAvatar.Get(), EnemyVictimFlashTime);
+
+	// 立绘：淡出 → 换图 → 淡入，加震动衰减（与卡片抖动分开计时，互不影响）
+	// ActorPortraitPanel 存在时，显隐/位移/透明度统一作用在外层容器上
+	if (UWidget* PortraitVisual = GetPortraitVisual())
+	{
+		// 切换角色时先淡出旧图，淡出结束再提交新图，避免硬切跳变
+		if (PortraitFadeOutTime > 0.f)
+		{
+			PortraitFadeOutTime = FMath::Max(0.f, PortraitFadeOutTime - InDeltaTime);
+			const float FadeOutRatio = FMath::Clamp(
+				PortraitFadeOutTime / FMath::Max(0.01f, PortraitFadeOutDuration), 0.f, 1.f);
+			PortraitVisual->SetRenderOpacity(FadeOutRatio);
+			if (PortraitFadeOutTime <= 0.f && !PortraitSwapPendingId.IsNone())
+			{
+				const FName PendingId = PortraitSwapPendingId;
+				PortraitSwapPendingId = NAME_None;
+				CommitPortrait(PendingId, bPortraitSwapPendingAllySide);
+			}
+		}
+		if (PortraitFadeTime > 0.f)
+		{
+			PortraitFadeTime = FMath::Max(0.f, PortraitFadeTime - InDeltaTime);
+			const float FadeRatio = 1.f - FMath::Clamp(
+				PortraitFadeTime / FMath::Max(0.01f, PortraitFadeInDuration), 0.f, 1.f);
+			PortraitVisual->SetRenderOpacity(FadeRatio);
+		}
+		if (PortraitShakeTime > 0.f)
+		{
+			PortraitShakeTime = FMath::Max(0.f, PortraitShakeTime - InDeltaTime);
+			if (PortraitShakeTime <= 0.f)
+			{
+				// 计时结束必须复位，否则立绘会停在被抖偏的位置
+				PortraitVisual->SetRenderTranslation(FVector2D::ZeroVector);
+			}
+			else
+			{
+				const float Ratio = (PortraitShakeDuration > KINDA_SMALL_NUMBER)
+					? (PortraitShakeTime / PortraitShakeDuration) : 0.f;
+				const float OffsetX = FMath::Sin(PortraitShakeTime * 95.f) * PortraitShakeAmplitude * Ratio;
+				// 贴底后只允许向上抖动，避免向下穿出画面底边
+				const float OffsetY = -FMath::Abs(FMath::Cos(PortraitShakeTime * 120.f)) * PortraitShakeAmplitude * 0.35f * Ratio;
+				PortraitVisual->SetRenderTranslation(FVector2D(OffsetX, OffsetY));
+			}
+		}
+	}
 }
 
 void UILCombatWidget::HidePanel()
@@ -534,6 +628,175 @@ void UILCombatWidget::ApplyAllyHPSnapshot(const TArray<int32>& AllyHPs)
 			}
 		}
 	}
+}
+
+void UILCombatWidget::UpdateActorPortrait(const FILCombatLogEntry& Entry)
+{
+	if (!HasUsablePortrait())
+	{
+		return;
+	}
+
+	// 回合头/终局等全局条目不显示立绘，避免残留上一个人的图
+	if (Entry.ActingUnitId.IsNone())
+	{
+		if (UWidget* PortraitVisual = GetPortraitVisual())
+		{
+			PortraitVisual->SetVisibility(ESlateVisibility::Collapsed);
+		}
+		CurrentPortraitId = NAME_None;
+		PortraitSwapPendingId = NAME_None;
+		PortraitFadeOutTime = 0.f;
+		return;
+	}
+
+	const bool bIsAllySide = (Entry.ActingSide == EILCombatSide::Ally);
+
+	// 换人且当前正显示着别人的图 → 先淡出，淡出结束后在 NativeTick 里提交换图
+	const bool bDifferentActor = !CurrentPortraitId.IsNone() && CurrentPortraitId != Entry.ActingUnitId;
+	const UWidget* PortraitVisual = GetPortraitVisual();
+	if (bDifferentActor && PortraitVisual != nullptr && PortraitVisual->GetVisibility() != ESlateVisibility::Collapsed)
+	{
+		PortraitSwapPendingId = Entry.ActingUnitId;
+		bPortraitSwapPendingAllySide = bIsAllySide;
+		PortraitFadeOutTime = PortraitFadeOutDuration;
+		return;
+	}
+
+	// 同一角色连续行动、或当前没有图：直接换图（同人时靠重新淡入 + 震动制造节奏）
+	PortraitSwapPendingId = NAME_None;
+	PortraitFadeOutTime = 0.f;
+	CommitPortrait(Entry.ActingUnitId, bIsAllySide);
+}
+
+void UILCombatWidget::CommitPortrait(FName UnitId, bool bIsAllySide)
+{
+	if (!HasUsablePortrait())
+	{
+		return;
+	}
+
+	UTexture2D* Texture = FindPortraitTexture(UnitId);
+	if (Texture == nullptr)
+	{
+		// 缺图时容器与本层图片都要收掉，避免残留上一人的图
+		if (ActorPortraitPanel != nullptr && ActorPortraitPanel->HasPortraitImage())
+		{
+			ActorPortraitPanel->SetPortraitTexture(nullptr);
+		}
+		if (UWidget* PortraitVisual = GetPortraitVisual())
+		{
+			PortraitVisual->SetVisibility(ESlateVisibility::Collapsed);
+		}
+		CurrentPortraitId = NAME_None;
+		return;
+	}
+
+	// 设图：容器存在时交给容器内部图片，否则设到本层 Image
+	if (ActorPortraitPanel != nullptr && ActorPortraitPanel->HasPortraitImage())
+	{
+		ActorPortraitPanel->SetPortraitTexture(Texture);
+	}
+	else if (ActorPortrait != nullptr)
+	{
+		ActorPortrait->SetBrushFromTexture(Texture, /*bMatchSize=*/true);
+		ActorPortrait->SetVisibility(ESlateVisibility::HitTestInvisible);
+	}
+	CurrentPortraitId = UnitId;
+
+	// 定位作用在视觉主体上：有容器用容器，否则用本层图片
+	UWidget* AnchorWidget = nullptr;
+	if (ActorPortraitPanel != nullptr && ActorPortraitPanel->HasPortraitImage())
+	{
+		AnchorWidget = ActorPortraitPanel.Get();
+	}
+	else if (ActorPortrait != nullptr)
+	{
+		AnchorWidget = ActorPortrait.Get();
+	}
+
+	// 按阵营分侧：我方靠左、敌方靠右；Slot 不是 CanvasSlot 时静默跳过（布局交给 WBP）
+	if (AnchorWidget != nullptr)
+	{
+		if (UCanvasPanelSlot* CanvasSlot = Cast<UCanvasPanelSlot>(AnchorWidget->Slot))
+		{
+			// 优先用父面板的实际尺寸；尚未布局时用保守兜底尺寸
+			FVector2D ParentSize(1920.f, 1080.f);
+			if (const UPanelWidget* ParentPanel = AnchorWidget->GetParent())
+			{
+				const FVector2D CachedSize = ParentPanel->GetCachedGeometry().GetLocalSize();
+				if (CachedSize.X > 0.f && CachedSize.Y > 0.f)
+				{
+					ParentSize = CachedSize;
+				}
+			}
+			const float AnchorRatio = bIsAllySide ? PortraitAllyAnchorRatio : PortraitEnemyAnchorRatio;
+			// 底边对齐：Alignment.Y = 1 让控件底边落在 Position.Y 上，从而紧贴画面底部
+			CanvasSlot->SetAlignment(FVector2D(0.5f, 1.f));
+			CanvasSlot->SetPosition(FVector2D(ParentSize.X * AnchorRatio, ParentSize.Y - PortraitBottomMargin));
+		}
+	}
+
+	// 同一角色连续行动也重新震一下，强化「这一轮是谁在掷骰」的感知
+	PortraitShakeTime = PortraitShakeDuration;
+	PortraitFadeTime = PortraitFadeInDuration;
+	if (UWidget* PortraitVisual = GetPortraitVisual())
+	{
+		PortraitVisual->SetRenderOpacity(0.f);
+	}
+}
+
+UWidget* UILCombatWidget::GetPortraitVisual() const
+{
+	// 容器优先：容器内部自带图片，位移/透明度作用在整块上才不会只动一半
+	if (ActorPortraitPanel != nullptr && ActorPortraitPanel->HasPortraitImage())
+	{
+		return ActorPortraitPanel;
+	}
+	return ActorPortrait;
+}
+
+bool UILCombatWidget::HasUsablePortrait() const
+{
+	// 容器内有图，或本层直接放了 Image，两者任一即可渲染立绘
+	return (ActorPortraitPanel != nullptr && ActorPortraitPanel->HasPortraitImage()) || ActorPortrait != nullptr;
+}
+
+UTexture2D* UILCombatWidget::FindPortraitTexture(FName UnitId)
+{
+	if (UnitId.IsNone())
+	{
+		return nullptr;
+	}
+
+	// 先查缓存：一场战斗里同一角色会多次行动，避免重复加载
+	if (const TObjectPtr<UTexture2D>* Cached = PortraitCache.Find(UnitId))
+	{
+		return Cached->Get();
+	}
+
+	// 约定路径：{目录}/{UnitId}.{UnitId}，与 Content 里资源命名保持一致
+	const FString AssetPath = FString::Printf(TEXT("%s/%s.%s"),
+		*PortraitTextureFolder, *UnitId.ToString(), *UnitId.ToString());
+	UTexture2D* Loaded = LoadObject<UTexture2D>(nullptr, *AssetPath);
+	if (Loaded == nullptr)
+	{
+		// 缺图只提示一次，不影响战斗推进
+		UE_LOG(LogTemp, Warning, TEXT("[IL战斗] 立绘缺失: %s（约定路径 %s）"), *UnitId.ToString(), *AssetPath);
+		return nullptr;
+	}
+
+	// 透明通道自检：无 alpha 时多表现为黑底/棋盘格，通常是导入压缩设置问题
+	if (!Loaded->HasAlphaChannel() && !PortraitWarnedIds.Contains(UnitId))
+	{
+		PortraitWarnedIds.Add(UnitId);
+		UE_LOG(LogTemp, Warning,
+			TEXT("[IL战斗] 立绘无 Alpha 通道（建议 Compression Settings = UserInterface2D (RGBA)）: %s"),
+			*UnitId.ToString());
+	}
+
+	PortraitCache.Add(UnitId, Loaded);
+	return Loaded;
 }
 
 void UILCombatWidget::SpawnFloatingText(const FText& InText, const FLinearColor& InColor, bool bEnemySide)

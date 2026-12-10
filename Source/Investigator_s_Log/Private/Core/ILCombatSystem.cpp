@@ -331,6 +331,7 @@ void UILCombatSystem::RunFullCombat(TArray<FILCombatantDef> Allies, TArray<FILCo
 			ExecuteOneAction(*Attacker, *Defender, Stream, Entry, CriticalSuccessMax, CriticalFailureMin);
 			Entry.ActingSide = ActingSide;
 			Entry.ActingIndexInSide = ActingIndexInSide;
+			Entry.ActingUnitId = Attacker->UnitId;
 			// 兼容旧字段：我方（含队友）统一映射为 0，敌方映射为 1..N
 			Entry.ActingUnitIndex = (ActingSide == EILCombatSide::Ally) ? 0 : (ActingIndexInSide + 1);
 			Entry.PlayerHPAfter = GetAliveAlliesTotalHP(Allies);

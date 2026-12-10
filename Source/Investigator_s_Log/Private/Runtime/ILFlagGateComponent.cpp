@@ -2,6 +2,8 @@
 
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
+#include "GameFramework/PlayerController.h"
+#include "Runtime/ILCombatCameraShake.h"
 #include "Runtime/ILGameInstance.h"
 #include "Subsystems/ILGameSessionSubsystem.h"
 
@@ -104,6 +106,12 @@ void UILFlagGateComponent::ApplyState(bool bFlagSatisfied)
 	// bHideUntilFlagSet=false → 标记满足才隐藏（满足时隐藏=true）
 	const bool bShouldHide = bHideUntilFlagSet ? !bFlagSatisfied : bFlagSatisfied;
 
+	// 「登场」只在真正的状态跳变时成立：首次应用（BeginPlay 决定初始可见性）
+	// 与重复应用同一状态都不算，否则每次进关都会无缘无故震一下。
+	const bool bRevealedNow = bHasAppliedState && bLastAppliedHidden && !bShouldHide;
+	bHasAppliedState = true;
+	bLastAppliedHidden = bShouldHide;
+
 	Owner->SetActorHiddenInGame(bShouldHide);
 
 	// 隐藏必须同时关碰撞：SetActorHiddenInGame 只影响渲染，
@@ -111,5 +119,14 @@ void UILFlagGateComponent::ApplyState(bool bFlagSatisfied)
 	if (bDisableCollisionWhenHidden)
 	{
 		Owner->SetActorEnableCollision(!bShouldHide);
+	}
+
+	// 显形瞬间震屏一次，让「突然登场」有体感冲击；首次应用与重复应用都不触发
+	if (bRevealedNow && bShakeOnReveal)
+	{
+		if (APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr)
+		{
+			UILCombatCameraShake::Play(PC, RevealShakeStrength, RevealShakeDuration);
+		}
 	}
 }

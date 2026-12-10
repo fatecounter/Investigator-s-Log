@@ -10,6 +10,7 @@
 #include "InputCoreTypes.h"
 #include "InputMappingContext.h"
 #include "Kismet/GameplayStatics.h"
+#include "Runtime/ILCombatCameraShake.h"
 #include "Runtime/ILGameInstance.h"
 #include "Runtime/ILGameModeBase.h"
 #include "Runtime/ILInteractionComponent.h"
@@ -520,6 +521,10 @@ void AILPlayerController::HandleCombatStarted(FName EncounterId)
 	// 切对话上下文（屏蔽 WASD），面板回放期间输入收敛
 	SwitchInputContext(FName(TEXT("Dialogue")));
 	SetUIInputMode(true);
+
+	// 开战瞬间重震一次，给「被堵住去路」一个体感冲击
+	UILCombatCameraShake::Play(this, 1.f, 0.45f);
+
 	CombatWidget->PlayCombat(Runner);
 }
 
@@ -531,6 +536,10 @@ void AILPlayerController::HandleCombatFinished()
 	{
 		CombatWidget->HidePanel();
 	}
+
+	// 收场轻震一次，把「打完了」从纯文本回放里拉回到体感层面
+	UILCombatCameraShake::Play(this, 0.35f, 0.2f);
+
 	SwitchInputContext(FName(TEXT("Exploration")));
 	SetUIInputMode(false);
 }
