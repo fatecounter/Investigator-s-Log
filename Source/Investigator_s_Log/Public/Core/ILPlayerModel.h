@@ -36,6 +36,10 @@ struct FILPlayerModel
 	UPROPERTY(BlueprintReadOnly, Category = "Model")
 	int32 CurrentSAN = 30;
 
+	/** 主角理智归零标记；置位后由剧情层决定癫狂演出与坏结局分支，本层只负责状态。 */
+	UPROPERTY(BlueprintReadOnly, Category = "Model")
+	bool bIsBroken = false;
+
 	/** 未分配的技能点（成长系统货币）。 */
 	UPROPERTY(BlueprintReadOnly, Category = "Model")
 	int32 SkillPoints = 0;
@@ -74,10 +78,16 @@ struct FILPlayerModel
 	void ApplyHP(int32 Delta);
 
 	/**
-	 * 施加 SAN 变化，clamp 到 [0, GetMaxSAN()]。
+	 * 施加 SAN 变化，clamp 到 [0, GetMaxSAN()]；归零时置 bIsBroken 癫狂标记。
 	 * @param Delta 变化量，可为负
 	 */
 	void ApplySAN(int32 Delta);
+
+	/**
+	 * 主角是否已癫狂（SAN 归零后置位，单向不回退）。
+	 * @return 已癫狂返回 true；剧情层据此切换坏结局/癫狂演出分支
+	 */
+	bool IsBroken() const;
 
 	/**
 	 * 按队友 ID 查找队友（非 UFUNCTION，返回裸指针仅限 C++ 调用）。

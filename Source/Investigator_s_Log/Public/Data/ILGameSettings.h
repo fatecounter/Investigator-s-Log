@@ -4,6 +4,8 @@
 #include "Engine/DeveloperSettings.h"
 #include "ILGameSettings.generated.h"
 
+class USoundBase;
+
 /**
  * 项目级可调参数，暴露在 Project Settings → Game → Investigator's Log。
  *
@@ -59,4 +61,17 @@ public:
 	/** 新周目初始技能点。 */
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Progression")
 	int32 InitialSkillPoints = 0;
+
+	// ---- 音频 ----
+
+	/**
+	 * 默认背景音乐：项目设置里指向导入的音乐资产（SoundWave / SoundCue）。
+	 * 留空则全游戏静音；运行时可用 UILBgmSubsystem::PlayBGM 换曲。
+	 */
+	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Audio")
+	TSoftObjectPtr<USoundBase> BackgroundMusic;
+
+	/** 背景音乐基础音量（0-1），起播时作为组件音量倍数使用。 */
+	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Audio", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float BgmVolume = 0.6f;
 };

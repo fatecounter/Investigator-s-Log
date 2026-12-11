@@ -61,6 +61,13 @@ public:
 protected:
 	virtual void Init() override;
 
+	/**
+	 * 游戏启动完成回调（首个世界已创建）。
+	 * 在此起播项目设置里的默认背景音乐：此时 World 有效，
+	 * 且该回调整个 GameInstance 生命周期只触发一次，切关不会打断已在播放的音乐。
+	 */
+	virtual void OnStart() override;
+
 public:
 	/** 玩家模型只读访问（供会话子系统查询）。 */
 	const FILPlayerModel& GetModel() const { return PlayerModel; }

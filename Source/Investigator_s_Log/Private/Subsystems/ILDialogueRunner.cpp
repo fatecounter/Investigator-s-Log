@@ -138,11 +138,6 @@ void UILDialogueRunner::SelectChoice(int32 ChoiceIndex)
 		return;
 	}
 
-	// 步数门槛：限步段不足时直接拒绝（UI 侧可提示「步数已耗尽」）
-	if (Choice.bConsumeStep && !Session->TryConsumeStep(Choice.StepCostType, 1))
-	{
-		return;
-	}
 	if (Choice.bOnceOnly && !Choice.ChoiceId.IsNone())
 	{
 		UsedChoiceIds.Add(Choice.ChoiceId);
@@ -255,6 +250,9 @@ void UILDialogueRunner::SelectChoice(int32 ChoiceIndex)
 		Settings ? Settings->CriticalFailureMin : 96);
 	PendingSuccessNodeId = Choice.SuccessNodeId;
 	PendingFailureNodeId = Choice.FailureNodeId;
+	// 扣步时机移到检定结果确定后：这里只缓存，失败才真正扣
+	bPendingConsumeStep = Choice.bConsumeStep;
+	PendingStepCostType = Choice.StepCostType;
 	bWaitingForRoll = true;
 	Session->OnDiceRollRequested.Broadcast(PendingRoll);
 }
@@ -273,6 +271,13 @@ void UILDialogueRunner::ResolveRoll()
 void UILDialogueRunner::ApplyRollOutcome(EILRollResult Result)
 {
 	const bool bSuccess = (Result == EILRollResult::Success || Result == EILRollResult::CriticalSuccess);
+	// 步数只在检定失败时扣：把「盘问花的时间」绑定到失败结果，成功不额外收费。
+	// 不预判步数是否足够——检定已经掷出，失败方即便步数见底也要把这条分支走完。
+	if (!bSuccess && bPendingConsumeStep && Session != nullptr)
+	{
+		Session->TryConsumeStep(PendingStepCostType, 1);
+	}
+	bPendingConsumeStep = false;
 	// 大成功/大失败的特殊剧情分支待策划补表后接入，当前与普通成败走相同节点
 	EnterNode(bSuccess ? PendingSuccessNodeId : PendingFailureNodeId);
 }

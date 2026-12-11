@@ -140,6 +140,12 @@ private:
 	/** 待跳转的失败节点。 */
 	FName PendingFailureNodeId;
 
+	/** 本次检定是否在失败时扣步（选中时缓存，检定出结果后消费）。 */
+	bool bPendingConsumeStep = false;
+
+	/** 待扣步的动作类型（搜查/问询等，仅用于消耗归类）。 */
+	EILActionType PendingStepCostType = EILActionType::Ask;
+
 	/** 已使用的一次性选项（bOnceOnly 置灰依据，须随存档持久化）。 */
 	TSet<FName> UsedChoiceIds;
 

@@ -4,6 +4,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Runtime/ILGameModeBase.h"
 #include "Save/ILSaveGame.h"
+#include "Subsystems/ILBgmSubsystem.h"
 #include "Subsystems/ILDialogueRunner.h"
 #include "Subsystems/ILGameSessionSubsystem.h"
 
@@ -12,6 +13,18 @@ DEFINE_LOG_CATEGORY_STATIC(LogInvestigatorGame, Log, All);
 void UILGameInstance::Init()
 {
 	Super::Init();
+}
+
+void UILGameInstance::OnStart()
+{
+	Super::OnStart();
+
+	// 首个世界已创建，此时才有有效的 World 供 2D 音频组件使用；
+	// 该回调整个 GameInstance 生命周期只触发一次，因此切关卡不会让音乐重头播
+	if (UILBgmSubsystem* BgmSubsystem = GetSubsystem<UILBgmSubsystem>())
+	{
+		BgmSubsystem->PlayDefaultBGM();
+	}
 }
 
 void UILGameInstance::ResetRun()

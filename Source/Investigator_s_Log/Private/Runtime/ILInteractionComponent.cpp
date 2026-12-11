@@ -1,11 +1,13 @@
 #include "Runtime/ILInteractionComponent.h"
 
 #include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Runtime/ILInteractable.h"
 #include "Runtime/ILPlayerController.h"
+#include "Subsystems/ILGameSessionSubsystem.h"
 
 UILInteractionComponent::UILInteractionComponent()
 {
@@ -68,6 +70,17 @@ void UILInteractionComponent::TriggerInteract()
 	AILPlayerController* ILController = Cast<AILPlayerController>(GetOwner());
 	if (Target != nullptr && ILController != nullptr)
 	{
+		// 限步探索段中每次交互扣 1 步（对应策划的「搜查/问询各消耗 1 步」）；
+		// 自由探索段 TryConsumeStep 恒成功且不计数，因此无需额外判断分段。
+		UILGameSessionSubsystem* Session = ILController->GetGameInstance()
+			? ILController->GetGameInstance()->GetSubsystem<UILGameSessionSubsystem>()
+			: nullptr;
+		if (Session != nullptr && !Session->TryConsumeStep(EILActionType::Search, 1))
+		{
+			// 步数耗尽：阻止本次交互，迫使玩家在剩余步数内取舍
+			return;
+		}
+
 		// 通过生成的 Execute_ 静态帮助器调用，兼容蓝图实现
 		IILInteractable::Execute_OnInteract(Target, ILController);
 	}

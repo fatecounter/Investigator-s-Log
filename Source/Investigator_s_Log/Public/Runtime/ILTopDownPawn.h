@@ -92,13 +92,13 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "Movement")
 	float AirborneTime = 0.f;
 
-	/** 起跳初速（cm/s）——解析抛物线 z(t)=v0*t-0.5*g*t^2 的 v0。 */
+	/** 起跳初速（cm/s）——解析抛物线 z(t)=v0*t-0.5*g*t^2 的 v0；对应滞空约 0.57 秒、跳跃高度约 80cm。 */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Movement", meta = (ClampMin = "100"))
-	float JumpVelocity = 750.f;
+	float JumpVelocity = 560.f;
 
-	/** 重力倍率（世界重力 980 cm/s² 的倍数）。 */
+	/** 重力倍率（世界重力 980 cm/s² 的倍数）；有效重力 1960 cm/s²，与 JumpVelocity 共同决定滞空时长 T=2v0/g。 */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Movement", meta = (ClampMin = "0.1"))
-	float GravityScale = 1.6f;
+	float GravityScale = 2.0f;
 
 	/** 当前空中抛物线的初速（cm/s）：跳跃=JumpVelocity；走出边缘坠落=0。 */
 	float AirborneVerticalVelocity = 0.f;

@@ -124,6 +124,7 @@
     "Text": "汽船消失在雾里。",
     "NextNodeId": "",
     "SceneId": "S1-1",
+    "RecruitPartyMemberId": "Margaret",
     "TeleportTargetTag": "Teleport_Dock"
   },
   {

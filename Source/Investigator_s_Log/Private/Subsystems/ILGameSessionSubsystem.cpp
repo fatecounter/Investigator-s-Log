@@ -50,6 +50,9 @@ void UILGameSessionSubsystem::ApplyHPDelta(int32 Delta)
 	{
 		const int32 WastedHours = CachedSettings ? CachedSettings->WastedHoursPerFaint : 2;
 		Model.Time.ApplyFaint(WastedHours);
+		// 昏迷醒来只恢复少量 HP（带伤苏醒）：若血量停在 0，下一场战斗会以 0 血入场被立刻判负，
+		// 且「归零瞬间」守卫 OldHP > 0 永远不会再成立，昏迷次数将永远只能记到一次
+		Model.ApplyHP(FMath::Max(1, Model.Attributes.GetMaxHP() / 4));
 	}
 	BroadcastStats();
 }
@@ -131,7 +134,7 @@ bool UILGameSessionSubsystem::AddPartyMember(FName MemberId)
 
 void UILGameSessionSubsystem::ApplySANDelta(int32 Delta)
 {
-	// SAN 归零仅做数值钳制；癫狂演出由剧情层按 bIsBroken 语义处理
+	// SAN 归零做数值钳制，并由 ApplySAN 置 Model.bIsBroken；癫狂演出与坏结局分支由剧情层消费该标记
 	GetModelMutable().ApplySAN(Delta);
 	BroadcastStats();
 }

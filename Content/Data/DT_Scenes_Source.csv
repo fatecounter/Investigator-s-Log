@@ -1,2 +1,2 @@
 ﻿Name,DisplayName,ChapterId,bLimitedSteps,StepBudgetOverride,EntryDialogueNodeId,LevelAsset,TotalClueCount
-S1-1,第一章·海雾中的失踪,Chapter1,true,20,Prologue_Entry,,11
+S1-1,第一章·海雾中的失踪,Chapter1,true,100,Prologue_Entry,,11

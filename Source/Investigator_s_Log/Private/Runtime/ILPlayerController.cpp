@@ -354,6 +354,7 @@ void AILPlayerController::ToggleQuestPage()
 {
 	if (QuestWidget == nullptr)
 	{
+		UE_LOG(LogTemp, Warning, TEXT("[Quest] 按下任务键但 QuestWidget 为空：请检查 BP_ILPlayerController 的 Quest Widget Class 是否已指定"));
 		return;
 	}
 
@@ -378,6 +379,7 @@ void AILPlayerController::TogglePartyPage()
 {
 	if (PartyWidget == nullptr)
 	{
+		UE_LOG(LogTemp, Warning, TEXT("[Party] 按下队伍键但 PartyWidget 为空：请检查 BP_ILPlayerController 的 Party Widget Class 是否已指定"));
 		return;
 	}
 
@@ -483,6 +485,9 @@ void AILPlayerController::InitSessionUI()
 			HUDWidget->AddToViewport();
 			// HUD 只广播点击，由 PC 决定开合：避免 HUD 反向持有任务页面引用
 			HUDWidget->OnQuestButtonClicked.AddDynamic(this, &AILPlayerController::ToggleQuestPage);
+			// 队伍按钮同理：绑在 HUD 创建处而非 PartyWidgetClass 分支内，
+			// 否则未配置页面类时按钮点了毫无反应且没有任何提示
+			HUDWidget->OnPartyButtonClicked.AddDynamic(this, &AILPlayerController::TogglePartyPage);
 		}
 	}
 	if (DialogueWidgetClass)
@@ -552,11 +557,6 @@ void AILPlayerController::InitSessionUI()
 			PartyWidget->HidePartyPage();
 			// 关闭按钮只广播，输入上下文回退由本类统一处理
 			PartyWidget->OnCloseRequested.AddDynamic(this, &AILPlayerController::HandlePartyPageCloseRequested);
-			if (HUDWidget)
-			{
-				// HUD 只广播点击，由 PC 决定开合：避免 HUD 反向持有队伍页面引用
-				HUDWidget->OnPartyButtonClicked.AddDynamic(this, &AILPlayerController::TogglePartyPage);
-			}
 		}
 	}
 	else
