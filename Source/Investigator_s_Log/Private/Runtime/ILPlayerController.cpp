@@ -10,7 +10,9 @@
 #include "InputCoreTypes.h"
 #include "InputMappingContext.h"
 #include "Kismet/GameplayStatics.h"
+#include "Core/ILCombatSession.h"
 #include "Runtime/ILCombatCameraShake.h"
+#include "Runtime/ILCombatDirectorComponent.h"
 #include "Runtime/ILGameInstance.h"
 #include "Runtime/ILGameModeBase.h"
 #include "Runtime/ILInteractionComponent.h"
@@ -31,6 +33,10 @@ AILPlayerController::AILPlayerController()
 {
 	// 交互检测组件挂在控制器上，与 Pawn 解耦：任何 Pawn 都能复用同一套交互逻辑
 	InteractionComponent = CreateDefaultSubobject<UILInteractionComponent>(TEXT("InteractionComponent"));
+
+	// 战斗演出导演：手动回合制的站位、逐条演出与镜头推进。
+	// 默认不启用（需在蓝图里配置指令 HUD 类），未配置时战斗仍走旧的整场回放面板
+	CombatDirector = CreateDefaultSubobject<UILCombatDirectorComponent>(TEXT("CombatDirector"));
 }
 
 void AILPlayerController::BeginPlay()
@@ -658,11 +664,6 @@ void AILPlayerController::HandleDiceRollResolved()
 
 void AILPlayerController::HandleCombatStarted(FName EncounterId)
 {
-	if (CombatWidget == nullptr)
-	{
-		return;
-	}
-
 	// 运行器每关由 GameMode 重建，动态获取而非缓存（与 HandleDialogueNodeChanged 同款模式）
 	const AILGameModeBase* GameMode = GetWorld() ? Cast<AILGameModeBase>(GetWorld()->GetAuthGameMode()) : nullptr;
 	UILDialogueRunner* Runner = GameMode ? GameMode->GetDialogueRunner() : nullptr;
@@ -671,14 +672,41 @@ void AILPlayerController::HandleCombatStarted(FName EncounterId)
 		return;
 	}
 
-	// 切对话上下文（屏蔽 WASD），面板回放期间输入收敛
+	// 切对话上下文（屏蔽 WASD），战斗期间输入收敛
 	SwitchInputContext(FName(TEXT("Dialogue")));
 	SetUIInputMode(true);
+
+	// 战斗期间收起对话面板，避免与新战斗 HUD 叠加；
+	// 结束后 ResolveCombatWith → EnterNode → OnDialogueNodeChanged 会重新 ShowNode
+	if (DialogueWidget != nullptr)
+	{
+		DialogueWidget->HideDialogue();
+	}
 
 	// 开战瞬间重震一次，给「被堵住去路」一个体感冲击
 	UILCombatCameraShake::Play(this, 1.f, 0.45f);
 
-	CombatWidget->PlayCombat(Runner);
+	// 手动回合制 + 原地 3D 演出：只有配置了指令 HUD 类才启用；
+	// 未配置时退回旧的整场回放面板，保证既有流程零风险可回退
+	if (CombatDirector != nullptr && CombatDirector->CommandWidgetClass != nullptr)
+	{
+		UILCombatSession* Session = NewObject<UILCombatSession>(this);
+		Session->Initialize(
+			Runner->GetPendingCombatAllies(),
+			Runner->GetPendingCombatEnemies(),
+			Runner->GetPendingCombatStream(),
+			Runner->GetPendingCombatCriticalSuccessMax(),
+			Runner->GetPendingCombatCriticalFailureMin());
+
+		CombatDirector->BeginCombat(Runner, Session);
+		return;
+	}
+
+	// 旧路径：整场自动结算 + 全屏面板逐条回放（未配置新 HUD 时的默认行为）
+	if (CombatWidget != nullptr)
+	{
+		CombatWidget->PlayCombat(Runner);
+	}
 }
 
 void AILPlayerController::HandleCombatFinished()

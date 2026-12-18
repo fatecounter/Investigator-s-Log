@@ -95,6 +95,29 @@ public:
 	/** 待决战斗日志只读视图（战斗面板回放数据源）。 */
 	const TArray<FILCombatLogEntry>& GetPendingCombatLog() const { return PendingCombatResult.Log; }
 
+	/** 本场战斗的我方阵容快照（演出层解析参战 Actor 用）。 */
+	const TArray<FILCombatantDef>& GetPendingCombatAllies() const { return PendingCombatAllies; }
+
+	/** 本场战斗的敌方阵容快照。 */
+	const TArray<FILCombatantDef>& GetPendingCombatEnemies() const { return PendingCombatEnemies; }
+
+	/** 本场战斗的随机流快照（值拷贝，供会话初始化）。 */
+	FRandomStream GetPendingCombatStream() const { return PendingCombatStream; }
+
+	/** 本场战斗的大成功阈值。 */
+	int32 GetPendingCombatCriticalSuccessMax() const { return PendingCombatCriticalSuccessMax; }
+
+	/** 本场战斗的大失败阈值。 */
+	int32 GetPendingCombatCriticalFailureMin() const { return PendingCombatCriticalFailureMin; }
+
+	/**
+	 * 用外部结算结果收尾战斗：回写 HP（主角归零走昏迷链）→ 广播 → 进入胜负节点。
+	 * 与原 ResolveCombat 的唯一区别是结果来源，HP 回写顺序逐条复用。
+	 * @param InResult 本场战斗的最终结果
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Combat")
+	void ResolveCombatWith(const FILCombatResult& InResult);
+
 	/** 是否有战斗待回放（回放期间禁止再次选择，防止面板重入）。 */
 	UFUNCTION(BlueprintPure, Category = "Combat")
 	bool IsCombatPending() const { return bCombatPending; }
@@ -163,6 +186,23 @@ private:
 
 	/** 本场战斗参战队友的 MemberId 顺序（与 AllyNetHpDeltas[1..] 一一对位回写）。 */
 	TArray<FName> PendingAllyMemberIds;
+
+	/** 本场战斗的我方阵容快照（广播 OnCombatStarted 前填好，供会话初始化）。 */
+	UPROPERTY()
+	TArray<FILCombatantDef> PendingCombatAllies;
+
+	/** 本场战斗的敌方阵容快照。 */
+	UPROPERTY()
+	TArray<FILCombatantDef> PendingCombatEnemies;
+
+	/** 本场战斗使用的随机流快照（与对话检定流分开，避免互相扰动）。 */
+	FRandomStream PendingCombatStream;
+
+	/** 本场战斗的大成功阈值（Runner 侧暂存，供会话初始化复用同一份配置）。 */
+	int32 PendingCombatCriticalSuccessMax = 5;
+
+	/** 本场战斗的大失败阈值。 */
+	int32 PendingCombatCriticalFailureMin = 96;
 
 	/** 对话检定独立随机流（与会话掷骰隔离，便于单独复现）。 */
 	FRandomStream RollStream;

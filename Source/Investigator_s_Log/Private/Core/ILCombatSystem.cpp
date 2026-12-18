@@ -1,89 +1,5 @@
 #include "Core/ILCombatSystem.h"
-
-namespace
-{
-	/**
-	 * 采集各敌人当前 HP 快照写入日志条目。
-	 * UI 需要逐条敌人血条，而 EnemyHPAfter 只有总和，故单独提供数组快照。
-	 * @param Enemies 当前敌人列表（含已倒下者，其 HP 记为 0）
-	 * @param OutHPs 输出数组，按敌人索引顺序重填
-	 */
-	void CollectEnemyHPSnapshot(const TArray<FILCombatantDef>& Enemies, TArray<int32>& OutHPs)
-	{
-		OutHPs.Reset(Enemies.Num());
-		for (const FILCombatantDef& Enemy : Enemies)
-		{
-			OutHPs.Add(Enemy.CurrentHP);
-		}
-	}
-
-	/**
-	 * 采集各友方当前 HP 快照写入日志条目（索引 0 为主角）。
-	 * UI 需要逐条友方血条，而 PlayerHPAfter 只有总和，故单独提供数组快照。
-	 * @param Allies 当前我方列表（含已倒下者，其 HP 记为 0）
-	 * @param OutHPs 输出数组，按我方索引顺序重填
-	 */
-	void CollectAllyHPSnapshot(const TArray<FILCombatantDef>& Allies, TArray<int32>& OutHPs)
-	{
-		OutHPs.Reset(Allies.Num());
-		for (const FILCombatantDef& Ally : Allies)
-		{
-			OutHPs.Add(Ally.CurrentHP);
-		}
-	}
-
-	/**
-	 * 从候选阵容中按策略挑一个存活目标。
-	 * 友方与敌方共用：各自读取自己的 TargetPriority，避免「敌人永远只打主角」。
-	 * @param Candidates 候选阵容（只会选出 CurrentHP > 0 的单位）
-	 * @param Priority   选择策略
-	 * @param Stream     随机流（Random 策略使用）
-	 * @return 命中目标的数组索引；无存活目标时返回 INDEX_NONE
-	 */
-	int32 PickTargetIndex(const TArray<FILCombatantDef>& Candidates, EILTargetPriority Priority, FRandomStream& Stream)
-	{
-		TArray<int32> AliveIndices;
-		AliveIndices.Reserve(Candidates.Num());
-		for (int32 Index = 0; Index < Candidates.Num(); ++Index)
-		{
-			if (Candidates[Index].CurrentHP > 0)
-			{
-				AliveIndices.Add(Index);
-			}
-		}
-		if (AliveIndices.Num() == 0)
-		{
-			return INDEX_NONE;
-		}
-
-		switch (Priority)
-		{
-		case EILTargetPriority::Random:
-			// 随机：多队友场景下把火力分散开，队友才会真正挨打
-			return AliveIndices[Stream.RandRange(0, AliveIndices.Num() - 1)];
-
-		case EILTargetPriority::NearestToPlayer:
-		case EILTargetPriority::LowestHPRatio:
-		default:
-		{
-			// 优先残血：取 HP 百分比最低者（NearestToPlayer 暂沿用同一策略，威胁判断留后续扩展）
-			int32 BestIndex = AliveIndices[0];
-			float BestRatio = TNumericLimits<float>::Max();
-			for (const int32 Index : AliveIndices)
-			{
-				const float Ratio = static_cast<float>(Candidates[Index].CurrentHP)
-					/ static_cast<float>(FMath::Max(1, Candidates[Index].MaxHP));
-				if (Ratio < BestRatio)
-				{
-					BestRatio = Ratio;
-					BestIndex = Index;
-				}
-			}
-			return BestIndex;
-		}
-		}
-	}
-}
+#include "Core/ILCombatSession.h"
 
 // ---- 构造辅助 ----
 
@@ -210,7 +126,7 @@ void UILCombatSystem::ExecuteOneAction(FILCombatantDef& Attacker, FILCombatantDe
 		*AttackerName, AttackRoll, *DefenderName, DodgeRoll, Defender.Evade, Damage));
 }
 
-// ---- 整场结算 ----
+// ---- 整场结算（兼容包装） ----
 
 void UILCombatSystem::RunFullCombat(TArray<FILCombatantDef> Allies, TArray<FILCombatantDef> Enemies,
 	FRandomStream& Stream, FILCombatResult& OutResult,
@@ -226,161 +142,16 @@ void UILCombatSystem::RunFullCombat(TArray<FILCombatantDef> Allies, TArray<FILCo
 		return;
 	}
 
-	const int32 AllyCount = Allies.Num();
-	constexpr int32 MaxTurns = 50; // 回合上限保险：极端闪避对拼时强制终局
+	// 兼容包装：内部改走会话状态机（同一套判定、同一套随机流消耗次序），
+	// 签名与产出结构保持不变，调用方与 Automation 测试无需改动
+	UILCombatSession* Session = NewObject<UILCombatSession>();
+	Session->Initialize(Allies, Enemies, Stream, CriticalSuccessMax, CriticalFailureMin);
+	Session->BeginCombat();
+	Session->RunToCompletion();
+	Session->FinalizeResult(OutResult);
 
-	// 初始 HP 快照：结算完成后按索引回算净变化
-	TArray<int32> AllyInitialHP;
-	AllyInitialHP.Reserve(AllyCount);
-	for (const FILCombatantDef& Ally : Allies)
-	{
-		AllyInitialHP.Add(Ally.CurrentHP);
-	}
-
-	// 行动索引表：我方 0..A-1、敌方 A..A+N-1；稳定排序按 DEX 降序，
-	// 初始顺序我方在前 → 同值 DEX 我方先动（COC 先攻规则）
-	TArray<int32> Order;
-	Order.Reserve(AllyCount + Enemies.Num());
-	for (int32 Index = 0; Index < AllyCount; ++Index)
-	{
-		Order.Add(Index);
-	}
-	for (int32 Index = 0; Index < Enemies.Num(); ++Index)
-	{
-		Order.Add(AllyCount + Index);
-	}
-	const auto GetDEX = [&Allies, &Enemies, AllyCount](int32 UnitIndex) -> int32
-	{
-		return (UnitIndex < AllyCount) ? Allies[UnitIndex].DEX : Enemies[UnitIndex - AllyCount].DEX;
-	};
-	Order.StableSort([&GetDEX](int32 A, int32 B)
-	{
-		return GetDEX(A) > GetDEX(B);
-	});
-
-	// 首条：回合头 + 初始 HP 快照（UI 血条分母由此确定）
-	auto AppendTurnHeader = [&Allies, &Enemies, &OutResult](int32 TurnNo)
-	{
-		FILCombatLogEntry Entry;
-		Entry.LogType = EILCombatLogType::TurnHeader;
-		Entry.Message = FText::FromString(FString::Printf(TEXT("—— 第 %d 回合 ——"), TurnNo));
-		Entry.PlayerHPAfter = GetAliveAlliesTotalHP(Allies);
-		Entry.EnemyHPAfter = GetAliveEnemiesTotalHP(Enemies);
-		CollectAllyHPSnapshot(Allies, Entry.AllyHPs);
-		CollectEnemyHPSnapshot(Enemies, Entry.EnemyHPs);
-		OutResult.Log.Add(MoveTemp(Entry));
-	};
-	AppendTurnHeader(1);
-
-	// 战斗主循环
-	int32 Turn = 1;
-	bool bEnded = false;
-	while (!bEnded && Turn <= MaxTurns)
-	{
-		for (const int32 UnitIndex : Order)
-		{
-			FILCombatantDef* Attacker = nullptr;
-			FILCombatantDef* Defender = nullptr;
-			EILCombatSide ActingSide = EILCombatSide::Enemy;
-			int32 ActingIndexInSide = 0;
-
-			if (UnitIndex < AllyCount)
-			{
-				// 我方（主角或队友）行动：从存活敌人中按各自策略选目标
-				ActingSide = EILCombatSide::Ally;
-				ActingIndexInSide = UnitIndex;
-				FILCombatantDef& Ally = Allies[UnitIndex];
-				if (Ally.CurrentHP <= 0)
-				{
-					continue;
-				}
-				const int32 TargetIndex = PickTargetIndex(Enemies, Ally.TargetPriority, Stream);
-				if (TargetIndex == INDEX_NONE)
-				{
-					continue;
-				}
-				Attacker = &Ally;
-				Defender = &Enemies[TargetIndex];
-			}
-			else
-			{
-				// 敌人行动：从存活友方中按策略选目标（默认随机，队友才有存在感）
-				const int32 EnemyIndex = UnitIndex - AllyCount;
-				ActingSide = EILCombatSide::Enemy;
-				ActingIndexInSide = EnemyIndex;
-				FILCombatantDef& Enemy = Enemies[EnemyIndex];
-				if (Enemy.CurrentHP <= 0)
-				{
-					continue;
-				}
-				const int32 TargetIndex = PickTargetIndex(Allies, Enemy.TargetPriority, Stream);
-				if (TargetIndex == INDEX_NONE)
-				{
-					continue;
-				}
-				Attacker = &Enemy;
-				Defender = &Allies[TargetIndex];
-			}
-
-			if (Attacker == nullptr || Defender == nullptr)
-			{
-				continue;
-			}
-
-			FILCombatLogEntry Entry;
-			ExecuteOneAction(*Attacker, *Defender, Stream, Entry, CriticalSuccessMax, CriticalFailureMin);
-			Entry.ActingSide = ActingSide;
-			Entry.ActingIndexInSide = ActingIndexInSide;
-			Entry.ActingUnitId = Attacker->UnitId;
-			// 兼容旧字段：我方（含队友）统一映射为 0，敌方映射为 1..N
-			Entry.ActingUnitIndex = (ActingSide == EILCombatSide::Ally) ? 0 : (ActingIndexInSide + 1);
-			Entry.PlayerHPAfter = GetAliveAlliesTotalHP(Allies);
-			Entry.EnemyHPAfter = GetAliveEnemiesTotalHP(Enemies);
-			CollectAllyHPSnapshot(Allies, Entry.AllyHPs);
-			CollectEnemyHPSnapshot(Enemies, Entry.EnemyHPs);
-			OutResult.Log.Add(MoveTemp(Entry));
-
-			// 终局判定：任意一方全灭即收束本回合（我方要全队倒下才判负）
-			if (AreAllAlliesDown(Allies) || AreAllEnemiesDown(Enemies))
-			{
-				bEnded = true;
-				break;
-			}
-		}
-
-		if (!bEnded)
-		{
-			++Turn;
-			if (Turn <= MaxTurns)
-			{
-				AppendTurnHeader(Turn);
-			}
-		}
-	}
-
-	// 终局：胜负 = 我方尚有存活且敌全灭（回合上限耗尽按失败保险处理）
-	OutResult.bPlayerVictory = !AreAllAlliesDown(Allies) && AreAllEnemiesDown(Enemies);
-
-	// 失败文案区分「队长倒下」与「队友全灭但队长还在」，避免语义错位
-	const bool bLeaderDown = (Allies[0].CurrentHP <= 0);
-	FILCombatLogEntry EndEntry;
-	EndEntry.LogType = EILCombatLogType::CombatEnd;
-	EndEntry.Message = FText::FromString(OutResult.bPlayerVictory
-		? TEXT("敌人尽数倒下——你赢下了这场遭遇！")
-		: (bLeaderDown ? TEXT("眼前一黑，你倒在了地上……") : TEXT("同伴们尽数倒下，你只能撤退……")));
-	EndEntry.PlayerHPAfter = GetAliveAlliesTotalHP(Allies);
-	EndEntry.EnemyHPAfter = GetAliveEnemiesTotalHP(Enemies);
-	CollectAllyHPSnapshot(Allies, EndEntry.AllyHPs);
-	CollectEnemyHPSnapshot(Enemies, EndEntry.EnemyHPs);
-	OutResult.Log.Add(MoveTemp(EndEntry));
-
-	// 回写数据：各友方净 HP 变化，并保持旧字段（主角）兼容
-	OutResult.AllyNetHpDeltas.Reserve(AllyCount);
-	for (int32 Index = 0; Index < AllyCount; ++Index)
-	{
-		OutResult.AllyNetHpDeltas.Add(Allies[Index].CurrentHP - AllyInitialHP[Index]);
-	}
-	OutResult.PlayerNetHpDelta = OutResult.AllyNetHpDeltas.Num() > 0 ? OutResult.AllyNetHpDeltas[0] : 0;
+	// 回写随机流：保持「与调用方共用同一个流」的语义，后续检定继续沿用
+	Stream = Session->GetStreamMutable();
 }
 
 // ---- 私有辅助 ----
@@ -389,54 +160,4 @@ int32 UILCombatSystem::RollD100(FRandomStream& Stream)
 {
 	// FRandRange 双端含：与检定系统同款 1-100 取值
 	return static_cast<int32>(Stream.FRandRange(1, 100));
-}
-
-int32 UILCombatSystem::GetAliveEnemiesTotalHP(const TArray<FILCombatantDef>& Enemies)
-{
-	int32 Total = 0;
-	for (const FILCombatantDef& Enemy : Enemies)
-	{
-		if (Enemy.CurrentHP > 0)
-		{
-			Total += Enemy.CurrentHP;
-		}
-	}
-	return Total;
-}
-
-int32 UILCombatSystem::GetAliveAlliesTotalHP(const TArray<FILCombatantDef>& Allies)
-{
-	int32 Total = 0;
-	for (const FILCombatantDef& Ally : Allies)
-	{
-		if (Ally.CurrentHP > 0)
-		{
-			Total += Ally.CurrentHP;
-		}
-	}
-	return Total;
-}
-
-bool UILCombatSystem::AreAllEnemiesDown(const TArray<FILCombatantDef>& Enemies)
-{
-	for (const FILCombatantDef& Enemy : Enemies)
-	{
-		if (Enemy.CurrentHP > 0)
-		{
-			return false;
-		}
-	}
-	return true;
-}
-
-bool UILCombatSystem::AreAllAlliesDown(const TArray<FILCombatantDef>& Allies)
-{
-	for (const FILCombatantDef& Ally : Allies)
-	{
-		if (Ally.CurrentHP > 0)
-		{
-			return false;
-		}
-	}
-	return true;
 }

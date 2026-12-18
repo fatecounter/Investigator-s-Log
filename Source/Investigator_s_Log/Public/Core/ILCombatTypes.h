@@ -55,6 +55,39 @@ enum class EILTargetPriority : uint8
 };
 
 /**
+ * 玩家在回合内可下达的指令。
+ * 手动回合制下由 HUD 或键盘按键产出，交给 UILCombatSession 执行；
+ * 防御为「提前声明」式加成，不做反应窗口。
+ */
+UENUM(BlueprintType)
+enum class EILCombatCommand : uint8
+{
+	/** 攻击指定敌人。 */
+	Attack	UMETA(DisplayName = "攻击"),
+	/** 本回合闪避提升 20，持续到自己下次行动前。 */
+	Defend	UMETA(DisplayName = "防御"),
+	/** 整队撤离判定，成功后立即结束战斗且不进入战败流程（撤退成功不等于被打倒）。 */
+	Flee	UMETA(DisplayName = "逃跑")
+};
+
+/**
+ * 玩家可用的固定战斗特技。
+ * 数值直接写在 UILCombatSession 里（不走数据表），便于先用固定配置验证手感。
+ */
+UENUM(BlueprintType)
+enum class EILCombatSkill : uint8
+{
+	/** 无技能（普通攻击走这条路径）。 */
+	None			UMETA(DisplayName = "无"),
+	/** 猛击：命中判定更难，但伤害更高。 */
+	HeavyStrike		UMETA(DisplayName = "猛击"),
+	/** 精准一击：必中且无视闪避。 */
+	PreciseStrike	UMETA(DisplayName = "精准一击"),
+	/** 格挡姿态：不造成伤害，自身闪避大幅提升。 */
+	GuardStance		UMETA(DisplayName = "格挡姿态")
+};
+
+/**
  * 战斗单位定义（玩家、队友与敌人共用）。
  * 玩家与队友由 UILCombatSystem::MakeCombatantFromModel 从角色模型构造；
  * 敌人侧来自遭遇数据表模板，MakeEnemy 负责满血化与闪避上限截断。
@@ -158,6 +191,22 @@ struct FILCombatLogEntry
 	/** 兼容字段：0=主角，1..N=敌人，-1=全局；新逻辑请改用 ActingSide + ActingIndexInSide。 */
 	UPROPERTY(BlueprintReadOnly, Category = "CombatLog")
 	int32 ActingUnitIndex = -1;
+
+	/** 本动作的目标在本阵营内的索引（-1 表示无目标：回合头、终局、自伤）。 */
+	UPROPERTY(BlueprintReadOnly, Category = "CombatLog")
+	int32 TargetIndexInSide = -1;
+
+	/** 本条目造成的伤害数值（0 表示未造成伤害），演出层用来决定飘字与抖动幅度。 */
+	UPROPERTY(BlueprintReadOnly, Category = "CombatLog")
+	int32 DamageAmount = 0;
+
+	/** 是否为暴击（大成功）；true 时演出层加长命中定格并放大飘字。 */
+	UPROPERTY(BlueprintReadOnly, Category = "CombatLog")
+	bool bCritical = false;
+
+	/** 本条动作使用的技能（None 表示普通攻击、回合头与终局）。 */
+	UPROPERTY(BlueprintReadOnly, Category = "CombatLog")
+	EILCombatSkill SkillTag = EILCombatSkill::None;
 };
 
 /**
@@ -185,4 +234,11 @@ struct FILCombatResult
 	/** 兼容字段：主角 HP 净变化，等价于 AllyNetHpDeltas[0]（不存在时为 0）。 */
 	UPROPERTY(BlueprintReadOnly, Category = "Combat")
 	int32 PlayerNetHpDelta = 0;
+
+	/**
+	 * 我方是否通过「逃跑」结束战斗。
+	 * 为真时 bPlayerVictory 仍为 false，但上层不应走进战败节点（撤退成功不是被打倒）。
+	 */
+	UPROPERTY(BlueprintReadOnly, Category = "Combat")
+	bool bPlayerEscaped = false;
 };

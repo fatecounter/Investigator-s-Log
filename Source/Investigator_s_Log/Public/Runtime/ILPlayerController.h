@@ -9,6 +9,7 @@ class AILTopDownPawn;
 class UDataTable;
 class UInputAction;
 class UInputMappingContext;
+class UILCombatDirectorComponent;
 class UILCombatWidget;
 class UILDialogueRunner;
 class UILDialogueWidget;
@@ -229,6 +230,10 @@ protected:
 	/** 交互检测组件（控制器持有，与 Pawn 解耦）。 */
 	UPROPERTY(VisibleAnywhere, Category = "Interaction")
 	TObjectPtr<UILInteractionComponent> InteractionComponent;
+
+	/** 战斗演出导演（手动回合制：站位、逐条演出、镜头与流程推进）。 */
+	UPROPERTY(VisibleAnywhere, Category = "Combat")
+	TObjectPtr<UILCombatDirectorComponent> CombatDirector;
 
 	/** 常驻 HUD 实例。 */
 	UPROPERTY()

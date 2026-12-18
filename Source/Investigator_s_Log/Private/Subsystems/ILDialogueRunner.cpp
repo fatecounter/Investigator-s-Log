@@ -221,11 +221,15 @@ void UILDialogueRunner::SelectChoice(int32 ChoiceIndex)
 			{
 				Enemies.Add(UILCombatSystem::MakeEnemy(Template));
 			}
+
+			// 手动回合制：不再在对话层一次性算完整场，只把阵容与阈值暂存好并广播，
+			// 由 PlayerController 侧的演出导演创建会话、按回合推进
 			const UILGameSettings* Settings = GetDefault<UILGameSettings>();
-			UILCombatSystem::RunFullCombat(
-				Allies, Enemies, Session->GetRollStream(), PendingCombatResult,
-				Settings ? Settings->CriticalSuccessMax : 5,
-				Settings ? Settings->CriticalFailureMin : 96);
+			PendingCombatAllies = Allies;
+			PendingCombatEnemies = Enemies;
+			PendingCombatStream = Session->GetRollStream();
+			PendingCombatCriticalSuccessMax = Settings ? Settings->CriticalSuccessMax : 5;
+			PendingCombatCriticalFailureMin = Settings ? Settings->CriticalFailureMin : 96;
 			PendingVictoryNodeId = Choice.VictoryNodeId;
 			PendingDefeatNodeId = Choice.DefeatNodeId;
 			bCombatPending = true;
@@ -402,6 +406,62 @@ void UILDialogueRunner::ResolveCombat()
 	PendingAllyMemberIds.Reset();
 
 	// 先广播收战斗面板（PC 隐藏 UI/切输入上下文），再进节点弹对话——顺序保证面板不叠
+	Session->OnCombatFinished.Broadcast();
+	EnterNode(NextNode);
+}
+
+void UILDialogueRunner::ResolveCombatWith(const FILCombatResult& InResult)
+{
+	if (!bCombatPending || Session == nullptr)
+	{
+		return;
+	}
+	bCombatPending = false;
+
+	// 一次性回写战斗净伤害：主角归零由 ApplyHPDelta 内部自动触发昏迷隐藏记账；
+	// 队友按 PendingAllyMemberIds 的顺序逐一对位回写（AllyNetHpDeltas[0] 恒为主角）
+	if (InResult.AllyNetHpDeltas.Num() > 0)
+	{
+		const int32 LeaderDelta = InResult.AllyNetHpDeltas[0];
+		if (LeaderDelta != 0)
+		{
+			Session->ApplyHPDelta(LeaderDelta);
+		}
+		for (int32 Index = 1; Index < InResult.AllyNetHpDeltas.Num(); ++Index)
+		{
+			if (!PendingAllyMemberIds.IsValidIndex(Index - 1))
+			{
+				break;
+			}
+			Session->ApplyPartyHPDelta(PendingAllyMemberIds[Index - 1], InResult.AllyNetHpDeltas[Index]);
+		}
+	}
+	else if (InResult.PlayerNetHpDelta != 0)
+	{
+		// 兼容：仅有单值净变化的历史数据仍按主角回写
+		Session->ApplyHPDelta(InResult.PlayerNetHpDelta);
+	}
+
+	// 撤退成功不等于被打倒：优先走胜利后的汇合节点，未配置时才退回失败节点
+	FName NextNode = NAME_None;
+	if (InResult.bPlayerEscaped)
+	{
+		NextNode = !PendingVictoryNodeId.IsNone() ? PendingVictoryNodeId : PendingDefeatNodeId;
+	}
+	else
+	{
+		NextNode = InResult.bPlayerVictory ? PendingVictoryNodeId : PendingDefeatNodeId;
+	}
+
+	// 清空待决态，防止重复 Resolve（成对解锁铁律）
+	PendingCombatResult = FILCombatResult();
+	PendingVictoryNodeId = NAME_None;
+	PendingDefeatNodeId = NAME_None;
+	PendingAllyMemberIds.Reset();
+	PendingCombatAllies.Reset();
+	PendingCombatEnemies.Reset();
+
+	// 先广播收战斗 HUD（PC 切输入上下文），再进节点弹对话——顺序保证界面不叠
 	Session->OnCombatFinished.Broadcast();
 	EnterNode(NextNode);
 }

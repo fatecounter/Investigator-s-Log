@@ -4,6 +4,10 @@ DerivedDataCache/
 Intermediate/
 Saved/
 .vs/
+# UBT 构建缓存（Cooker/Editor 文件打开顺序日志），非项目内容不入库
+Build/Windows/FileOpenOrder/
+# Shipping 打包产物：单文件超过 GitHub 100MB 硬限制会被拒收，不入库（编辑器 DLL 仍入库）
+Binaries/Win64/*-Shipping.*
 
 # VS 解决方案文件（由 .uproject 重新生成）
 *.sln

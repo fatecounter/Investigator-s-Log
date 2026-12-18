@@ -91,15 +91,4 @@ private:
 	/** 掷一次 d100（1-100，与检定系统同款取值方式，保证流行为一致）。 */
 	static int32 RollD100(FRandomStream& Stream);
 
-	/** 全部存活敌人 HP 之和（敌方总血条的实时分子）。 */
-	static int32 GetAliveEnemiesTotalHP(const TArray<FILCombatantDef>& Enemies);
-
-	/** 全部存活友方 HP 之和（我方总血条的实时分子，含主角与队友）。 */
-	static int32 GetAliveAlliesTotalHP(const TArray<FILCombatantDef>& Allies);
-
-	/** 是否所有敌人均已倒下。 */
-	static bool AreAllEnemiesDown(const TArray<FILCombatantDef>& Enemies);
-
-	/** 是否所有友方均已倒下（全队倒下才判负，队长单独倒下不结束战斗）。 */
-	static bool AreAllAlliesDown(const TArray<FILCombatantDef>& Allies);
 };
