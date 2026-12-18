@@ -10,9 +10,9 @@ class UFloatingPawnMovement;
 class USkeletalMeshComponent;
 
 /**
- * 俯视角观察者 Pawn：固定俯视相机 + 平面移动（WASD / 鼠标点选）。
+ * 俯视角观察者 Pawn：可绕角色旋转的俯视相机 + 平面移动（WASD / 鼠标点选）。
  * 有意不用 Character（省去胶囊体复杂度），FloatingPawnMovement 足够；跳跃/坠落由 Tick 两态状态机驱动（贴地吸附↔空中解析抛物线）；
- * 相机以固定偏移挂载（俯视 -60°、抬高 900），避免对 SpringArm 头文件的引擎版本路径依赖。
+ * 相机以球面臂直接挂在根组件下（臂长 CameraArmLength、俯角 CameraPitch），鼠标右键按住拖拽可绕角色水平旋转与俯仰，避免对 SpringArm 头文件的引擎版本路径依赖。
  */
 UCLASS()
 class AILTopDownPawn : public APawn
@@ -65,11 +65,42 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Visual")
 	float MeshYawOffset = 0.f;
 
+	/** 相机水平环绕角（度）：默认 180（与 BP_ILTopDownPawn 的 Camera Yaw -180 等价），鼠标右键按住拖拽时实时改变。 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Camera")
+	float CameraYaw = 180.f;
+
+	/** 相机俯仰角（度）：负值向下俯视，默认 -60 与 BP_ILTopDownPawn 的 Camera 设置一致；被 CameraPitchMin/Max 钳制。 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Camera", meta = (ClampMin = "-89", ClampMax = "-1"))
+	float CameraPitch = -60.f;
+
+	/** 俯仰角下限（度）：防止镜头压到地面以下。 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Camera")
+	float CameraPitchMin = -80.f;
+
+	/** 俯仰角上限（度）：防止相机接近水平而丧失俯视观感。 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Camera")
+	float CameraPitchMax = -20.f;
+
+	/** 相机球面臂长（cm）：默认 1040（900 / sin60° ≈ 1039 → 垂直高度 900），与 BP_ILTopDownPawn 的 Camera 高度一致。 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Camera", meta = (ClampMin = "100"))
+	float CameraArmLength = 1040.f;
+
+	/** 右键拖拽旋转灵敏度（度/像素）：每像素鼠标位移对应的偏航/俯仰变化量。 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Camera", meta = (ClampMin = "0.01"))
+	float CameraRotateSensitivity = 0.35f;
+
+	/**
+	 * 按 CameraYaw/CameraPitch/CameraArmLength 重算相机相对变换（球面臂定位，视线正对角色）。
+	 * 在构造/初始化和右键拖拽旋转时调用；Camera 缺失时直接返回。
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Camera")
+	void ApplyCameraTransform();
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 
-	/** 俯视相机（固定偏移：抬高 900、俯角 -60°）。 */
+	/** 俯视相机（位置由 ApplyCameraTransform 按 CameraYaw/CameraPitch/CameraArmLength 的球面臂重算）。 */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	TObjectPtr<UCameraComponent> Camera;
 

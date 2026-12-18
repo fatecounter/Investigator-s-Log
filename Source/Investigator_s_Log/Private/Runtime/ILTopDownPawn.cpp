@@ -5,6 +5,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "GameFramework/FloatingPawnMovement.h"
 #include "GameFramework/PlayerController.h"
+#include "InputCoreTypes.h"
 
 namespace
 {
@@ -22,11 +23,11 @@ AILTopDownPawn::AILTopDownPawn()
 	Cast<UBoxComponent>(RootComponent)->SetBoxExtent(FVector(50.f, 50.f, 100.f));
 	Cast<UBoxComponent>(RootComponent)->SetCollisionProfileName(TEXT("Pawn"));
 
-	// 俯视相机直接挂根组件：抬高 900 并俯角 -60°，实现类博德之门俯视角
+	// 俯视相机直接挂根组件：由 ApplyCameraTransform 按球面臂（臂长 700、俯角 -60°）定位，
+	// 垂直高度 ≈606（原 900 太高会穿出 1-2 室内房屋建模），并支持绕角色旋转
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
 	Camera->SetupAttachment(RootComponent);
-	Camera->SetRelativeLocation(FVector(0.f, 0.f, 900.f));
-	Camera->SetRelativeRotation(FRotator(-60.f, 0.f, 0.f));
+	ApplyCameraTransform();
 
 	MovementComponent = CreateDefaultSubobject<UFloatingPawnMovement>(TEXT("Movement"));
 }
@@ -35,6 +36,21 @@ void AILTopDownPawn::BeginPlay()
 {
 	Super::BeginPlay();
 
+	// 以 Pawn 蓝图里 Camera 的当前相对变换（BP_ILTopDownPawn 存值 (600,0,900)、Pitch -60/Yaw -180）为基线反推球面参数，
+	// 保证右键拖拽旋转从该状态出发而不跳变（此处不调用 ApplyCameraTransform，保持 BP 初始俯角 -60）
+	if (Camera != nullptr)
+	{
+		const FVector Loc = Camera->GetRelativeLocation();
+		const float Len = static_cast<float>(Loc.Size());
+		if (Len > KINDA_SMALL_NUMBER)
+		{
+			const FVector Dir = -Loc / Len;
+			CameraArmLength = Len;
+			CameraPitch = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(static_cast<float>(Dir.Z), -1.f, 1.f)));
+			CameraYaw = FMath::RadiansToDegrees(FMath::Atan2(static_cast<float>(Dir.Y), static_cast<float>(Dir.X)));
+		}
+	}
+
 	// 模型组件由蓝图子类放置，这里按类型获取即可，避免 C++ 重复声明组件导致蓝图出现两个 Mesh
 	VisualMesh = FindComponentByClass<USkeletalMeshComponent>();
 }
@@ -42,6 +58,25 @@ void AILTopDownPawn::BeginPlay()
 void AILTopDownPawn::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+
+	// 右键按住拖拽旋转俯视相机：直接读鼠标按键与位移，不必在 IMC 新建输入资产；
+	// 只在按住右键时旋转，与左键点选移动互不干扰
+	if (APlayerController* PlayerController = Cast<APlayerController>(Controller))
+	{
+		if (PlayerController->IsInputKeyDown(EKeys::RightMouseButton))
+		{
+			float MouseDeltaX = 0.f;
+			float MouseDeltaY = 0.f;
+			PlayerController->GetInputMouseDelta(MouseDeltaX, MouseDeltaY);
+			if (MouseDeltaX != 0.f || MouseDeltaY != 0.f)
+			{
+				CameraYaw += MouseDeltaX * CameraRotateSensitivity;
+				// 反转方向：鼠标 Y 向下为正 → 向下拖镜头抬高（更平视）、向上拖更俯视
+				CameraPitch = FMath::Clamp(CameraPitch + MouseDeltaY * CameraRotateSensitivity, CameraPitchMin, CameraPitchMax);
+				ApplyCameraTransform();
+			}
+		}
+	}
 
 	// 两态垂直物理：空中=解析抛物线（v0 参数化：跳跃=JumpVelocity；走出边缘=0 自由落体）
 	if (bIsAirborne)
@@ -184,4 +219,16 @@ float AILTopDownPawn::GetSpeedRatio() const
 	}
 	// 只取水平分量：跳跃的垂直速度不应驱动走路动画
 	return FMath::Clamp(MovementComponent->Velocity.Size2D() / MovementComponent->MaxSpeed, 0.f, 1.f);
+}
+
+void AILTopDownPawn::ApplyCameraTransform()
+{
+	if (Camera == nullptr)
+	{
+		return;
+	}
+	// 球面臂定位：相机位于角色斜后上方、视线正对角色（默认 ArmLength 700 + Pitch -60）
+	const FRotator ArmRotation(CameraPitch, CameraYaw, 0.f);
+	Camera->SetRelativeRotation(ArmRotation);
+	Camera->SetRelativeLocation(-ArmRotation.Vector() * CameraArmLength);
 }
